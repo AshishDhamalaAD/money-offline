@@ -6,7 +6,7 @@ import {
 import { budgetKey, ID_BLOCK_SIZE, recordKey, SCHEMA_VERSION, validateRemote, validId, WRITE_BATCH_SIZE } from './records'
 
 export async function openFirebase(config, emulator) {
-  const { connectAuthEmulator, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } = await import('firebase/auth')
+  const { connectAuthEmulator, getAuth, GoogleAuthProvider, linkWithPopup, onAuthStateChanged, signInWithPopup, signOut } = await import('firebase/auth')
   const name = `money:${[config.projectId, config.appId, config.authDomain, config.apiKey].join('|')}`
   const existing = getApps().find(app => app.name === name)
   const app = existing || initializeApp(config, name)
@@ -16,12 +16,18 @@ export async function openFirebase(config, emulator) {
     connectAuthEmulator(auth, `http://${emulator.host}:${emulator.authPort}`, { disableWarnings: true })
     connectFirestoreEmulator(firestore, emulator.host, emulator.firestorePort)
   }
+  const googleProvider = () => {
+    const provider = new GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: 'select_account' })
+    return provider
+  }
   return {
     config,
     ready: () => auth.authStateReady(),
     user: () => auth.currentUser,
     watchAuth: callback => onAuthStateChanged(auth, callback),
-    signIn: (email, password) => signInWithEmailAndPassword(auth, email, password),
+    signIn: () => signInWithPopup(auth, googleProvider()),
+    linkGoogle: () => linkWithPopup(auth.currentUser, googleProvider()),
     signOut: () => signOut(auth),
     ledger(uid) {
       if (auth.currentUser?.uid !== uid) throw new Error('Sign in to the Firebase account for this ledger.')

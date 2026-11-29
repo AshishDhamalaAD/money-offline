@@ -3,6 +3,7 @@ import { liveQuery } from 'dexie'
 import { defineStore } from 'pinia'
 import { db } from '@/db/dexie'
 import { applyCloudRecords, matchesIdentity, readBinding, readMigration, setFirebaseIdentity } from '@/db/firebase/local'
+import { hasGoogleProvider, startGooglePopup } from '@/db/firebase/google'
 import { firebaseMessage, resolveFirebaseConflict, retryableFirebaseError, syncOutbox } from '@/db/firebase/sync'
 import { processQueue } from '@/services/uploadQueue'
 
@@ -33,6 +34,7 @@ export const useFirebaseStore = defineStore('firebase', () => {
   const lastConfirmed = ref(0)
   const retryAt = ref(0)
   const isSyncing = ref(false)
+  const signingIn = ref(false)
   const canOpenLedger = computed(() => !binding.value || matchesIdentity(binding.value, identity.value))
   const mode = computed(() => binding.value ? 'firebase' : migration.value ? 'migration' : 'legacy')
   const hasConfirmedListener = ref(false)
@@ -50,6 +52,7 @@ export const useFirebaseStore = defineStore('firebase', () => {
   let scheduled
   let listenerGeneration = 0
   let sessionGeneration = 0
+  let googleAttempt
 
   async function refresh() {
     const [nextBinding, nextMigration, nextPending, nextConflicts, stamp, retry] = await Promise.all([
@@ -65,7 +68,9 @@ export const useFirebaseStore = defineStore('firebase', () => {
   }
 
   function changeIdentity(user) {
-    identity.value = user ? { projectId: session.config.projectId, uid: user.uid, email: user.email } : null
+    const next = user ? { projectId: session.config.projectId, uid: user.uid, email: user.email, googleLinked: hasGoogleProvider(user) } : null
+    const restricted = binding.value || migration.value
+    identity.value = !restricted || matchesIdentity(restricted, next) ? next : null
     setFirebaseIdentity(identity.value)
   }
 
@@ -73,6 +78,7 @@ export const useFirebaseStore = defineStore('firebase', () => {
     const generation = ++sessionGeneration
     stopAuth?.()
     stopAuth = null
+    session = null
     changeIdentity(null)
     const { openFirebase } = await import('@/db/firebase/cloud')
     const connected = await openFirebase(next)
@@ -81,7 +87,9 @@ export const useFirebaseStore = defineStore('firebase', () => {
     session = connected
     changeIdentity(session.user())
     stopAuth = session.watchAuth(user => {
-      if (generation === sessionGeneration) changeIdentity(user)
+      if (generation !== sessionGeneration) return
+      changeIdentity(user)
+      googleAttempt?.confirm(user)
     })
   }
 
@@ -160,6 +168,7 @@ export const useFirebaseStore = defineStore('firebase', () => {
   }
 
   function stop() {
+    cancelSignIn()
     sessionGeneration++
     localSubscription?.unsubscribe()
     stopAuth?.()
@@ -184,21 +193,44 @@ export const useFirebaseStore = defineStore('firebase', () => {
     connectionError.value = ''
   }
 
-  async function signIn(email, password) {
-    if (!session && config.value) await connectSession(config.value)
-    if (!session) throw new Error('Save the Firebase Web App configuration first.')
-    const result = await session.signIn(email.trim(), password)
-    const restricted = (await readBinding()) || (await readMigration())
-    if (restricted && !matchesIdentity(restricted, { projectId: session.config.projectId, uid: result.user.uid })) {
-      await session.signOut()
-      changeIdentity(null)
-      throw new Error('Use the Firebase account already connected to this browser.')
+  async function authenticateGoogle(link) {
+    if (googleAttempt) return
+    if (!config.value) throw new Error('Save the Firebase Web App configuration first.')
+    if (!session) {
+      connectSession(config.value).catch(error => { connectionError.value = firebaseMessage(error) })
+      throw new Error('Google sign-in is preparing. Try again in a moment.')
     }
-    changeIdentity(result.user)
+    if (link && (!identity.value || !session.user())) throw new Error('Open the existing Firebase session before linking Google.')
+    const active = session
+    const attempt = startGooglePopup(active, link)
+    googleAttempt = attempt
+    signingIn.value = true
+    try {
+      const user = await attempt.result
+      const restricted = (await readBinding()) || (await readMigration())
+      if (session !== active || active.user()?.uid !== user.uid) throw new Error('The Firebase connection changed during Google sign-in. Try again.')
+      if (restricted && !matchesIdentity(restricted, { projectId: active.config.projectId, uid: user.uid })) {
+        await active.signOut()
+        changeIdentity(null)
+        throw new Error('Choose the Google account linked to the Firebase ledger on this device.')
+      }
+      changeIdentity(user)
+      connectionError.value = ''
+    } finally {
+      googleAttempt = null
+      signingIn.value = false
+    }
+  }
+
+  function signIn() { return authenticateGoogle(false) }
+  function linkGoogle() { return authenticateGoogle(true) }
+  function cancelSignIn() {
+    googleAttempt?.stop()
   }
 
   async function signOut() {
     if (progress.value) throw new Error('Wait for the current Firebase operation to finish.')
+    cancelSignIn()
     stopListener()
     changeIdentity(null)
     await session?.signOut()
@@ -318,6 +350,6 @@ export const useFirebaseStore = defineStore('firebase', () => {
   }
 
   return { config, identity, binding, migration, canOpenLedger, mode, pending, conflicts, issues, progress,
-    connectionError, listenerError, lastConfirmed, isSyncing, start, stop, saveConfig, signIn, signOut,
+    connectionError, listenerError, lastConfirmed, isSyncing, signingIn, start, stop, saveConfig, signIn, linkGoogle, cancelSignIn, signOut,
     setupLedger, preview, pauseMigration, sync, schedule, resolveConflict }
 })

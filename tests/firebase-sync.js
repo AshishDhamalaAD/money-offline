@@ -1,9 +1,11 @@
 import { createPinia, disposePinia, setActivePinia } from 'pinia'
-import { initializeApp } from 'firebase/app'
-import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth'
+import { createApp, nextTick } from 'vue'
+import { getApps, initializeApp } from 'firebase/app'
+import { connectAuthEmulator, getAuth, GoogleAuthProvider, signInWithCredential } from 'firebase/auth'
 import { connectFirestoreEmulator, doc, deleteDoc, getDocFromServer, getFirestore, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from '@/db/dexie'
 import { openFirebase } from '@/db/firebase/cloud'
+import { startGooglePopup } from '@/db/firebase/google'
 import { addRow, readBinding, runLocalRecovery, updateRow } from '@/db/firebase/local'
 import { migrateLedger } from '@/db/firebase/migration'
 import { recordKey } from '@/db/firebase/records'
@@ -16,6 +18,7 @@ import { useFirebaseStore } from '@/store/firebaseStore'
 import { useProductStore } from '@/store/productStore'
 import { useTransactionStore } from '@/store/transactionStore'
 import { attachmentUrl } from '@/utils/imageUtils'
+import FirebaseSync from '@/pages/settings/FirebaseSync.vue'
 
 function check(value, message) {
   if (!value) throw new Error(message)
@@ -38,6 +41,45 @@ async function waitFor(read) {
   throw new Error('Timed out waiting for Firebase replication.')
 }
 
+function googleSignIn(auth, user) {
+  return signInWithCredential(auth, GoogleAuthProvider.credential(user.googleToken))
+}
+
+function moneyAuth(projectId) {
+  return getAuth(getApps().find(app => app.name.startsWith('money:') && app.options.projectId === projectId))
+}
+
+export async function mountGoogleSettings(fixture) {
+  await db.delete()
+  await db.open()
+  const pinia = createPinia()
+  const host = document.createElement('div')
+  document.body.append(host)
+  const app = createApp(FirebaseSync, { loginOnly: true }).use(pinia)
+  const firebase = useFirebaseStore(pinia)
+  const session = await openFirebase(fixture.config, fixture.emulator)
+  await session.signOut()
+  await firebase.start()
+  await firebase.saveConfig(fixture.config)
+  app.mount(host)
+  await nextTick()
+  window.moneyGoogleSettings = {
+    click(name) {
+      const button = [...host.querySelectorAll('button')].find(item => item.textContent.trim() === name)
+      if (!button || button.disabled) throw new Error(`Could not click ${name}`)
+      button.click()
+    },
+    async finish() {
+      await firebase.signOut()
+      app.unmount()
+      firebase.stop()
+      disposePinia(pinia)
+      host.remove()
+      delete window.moneyGoogleSettings
+    },
+  }
+}
+
 async function device(fixture) {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -45,7 +87,8 @@ async function device(fixture) {
   const session = await openFirebase(fixture.config, fixture.emulator)
   await firebase.start()
   await firebase.saveConfig(fixture.config)
-  await firebase.signIn(fixture.owner.email, fixture.owner.password)
+  await googleSignIn(moneyAuth(fixture.config.projectId), fixture.owner)
+  await waitFor(() => firebase.identity?.uid === fixture.owner.uid)
   return {
     firebase, pinia, cloud: session.ledger(fixture.owner.uid),
     async drain() { return syncOutbox(this.cloud, await readBinding()) },
@@ -129,10 +172,10 @@ async function verifyRules(fixture) {
   connectFirestoreEmulator(firestore, fixture.emulator.host, fixture.emulator.firestorePort)
   const ledger = doc(firestore, 'users', fixture.owner.uid, 'sync', 'ledger')
   await rejects(() => getDocFromServer(ledger), 'permission-denied')
-  await signInWithEmailAndPassword(auth, fixture.stranger.email, fixture.stranger.password)
+  await googleSignIn(auth, fixture.stranger)
   await rejects(() => getDocFromServer(ledger), 'permission-denied')
   await rejects(() => getDocFromServer(doc(firestore, 'users', fixture.stranger.uid, 'sync', 'ledger')), 'permission-denied')
-  await signInWithEmailAndPassword(auth, fixture.owner.email, fixture.owner.password)
+  await googleSignIn(auth, fixture.owner)
   check((await getDocFromServer(ledger)).data().status === 'ready', 'Owner could not read the ledger.')
   const book = doc(firestore, 'users', fixture.owner.uid, 'records', 'books~1')
   await rejects(() => updateDoc(book, { updatedAt: serverTimestamp(), revision: 25 }), 'permission-denied')
@@ -167,6 +210,22 @@ export async function runFirebaseTests(fixture) {
   const passed = []
   let peer
   try {
+    const neverSettles = () => new Promise(() => {})
+    let popupUser = null
+    const testSession = { user: () => popupUser, signIn: neverSettles, linkGoogle: neverSettles }
+    const stalled = startGooglePopup(testSession, false, 100)
+    popupUser = { uid: 'google', providerData: [{ providerId: 'google.com' }] }
+    stalled.confirm()
+    check(await stalled.result === popupUser, 'Confirmed Google auth did not unblock a stalled popup.')
+    popupUser = { uid: 'existing-owner', providerData: [{ providerId: 'password' }] }
+    const link = startGooglePopup(testSession, true, 100)
+    check(!link.confirm(), 'The existing session ended account linking before Google was attached.')
+    popupUser.providerData.push({ providerId: 'google.com' })
+    link.confirm()
+    check((await link.result).uid === 'existing-owner', 'Linking lost the existing account UID.')
+    const expired = startGooglePopup(testSession, false, 0)
+    await rejects(() => expired.result, 'auth/sign-in-timeout')
+    passed.push('Google popup recovery handles confirmed sessions, account linking and timeouts')
     const preview = await firebase.preview(false)
     check(Object.keys(preview.counts).length === 9 && preview.waiting[0] === 'transactions~7', 'Preview lost legacy data or the queued photo.')
     const interrupt = { ...cloud, async copyBatch(...args) { await cloud.copyBatch(...args); throw new Error('Simulated lost response after import batch') } }
@@ -282,8 +341,10 @@ export async function runFirebaseTests(fixture) {
     await firebase.signOut()
     check(!firebase.canOpenLedger, 'Signing out exposed the local ledger.')
     await rejects(() => addRow('books', { name: 'Unauthorized' }), 'Sign in')
-    await rejects(() => firebase.signIn(fixture.stranger.email, fixture.stranger.password), 'account already connected')
-    await firebase.signIn(fixture.owner.email, fixture.owner.password)
+    await googleSignIn(moneyAuth(fixture.config.projectId), fixture.stranger)
+    check(!firebase.canOpenLedger, 'The wrong Google account could open the bound ledger.')
+    await googleSignIn(moneyAuth(fixture.config.projectId), fixture.owner)
+    await waitFor(() => firebase.identity?.uid === fixture.owner.uid)
     check(firebase.canOpenLedger, 'Reauthentication did not restore the local ledger.')
     await useBookStore(pinia).deleteBook(1)
     await primary.drain()

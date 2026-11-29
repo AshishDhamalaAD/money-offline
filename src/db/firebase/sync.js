@@ -19,11 +19,26 @@ function recordReferences(change) {
   return references.filter(([, id]) => id).map(([table, id]) => recordKey(table, id))
 }
 
+const GOOGLE_AUTH_MESSAGES = {
+  'auth/popup-blocked': 'Allow pop-ups for Money, then select Sign in with Google again.',
+  'auth/popup-closed-by-user': 'The Google window closed before sign-in finished. Try again.',
+  'auth/cancelled-popup-request': 'A newer Google sign-in attempt replaced this one. Finish in the open Google window.',
+  'auth/unauthorized-domain': 'Add this hostname in Firebase Console > Authentication > Settings > Authorized domains, then retry.',
+  'auth/operation-not-allowed': 'Enable Google in Firebase Console > Authentication > Sign-in method, then retry.',
+  'auth/network-request-failed': 'Google sign-in could not connect. Check your connection and try again.',
+  'auth/web-storage-unsupported': 'Allow browser storage for Money, then retry Google sign-in.',
+  'auth/sign-in-stopped': 'Stopped waiting for Google. You can retry or finish in the Google window if it is still open.',
+  'auth/sign-in-timeout': 'Google sign-in is taking too long. Finish in the Google window, or select Sign in with Google again.',
+  'auth/account-exists-with-different-credential': 'Open the existing Firebase session on this account, then choose Link Google account.',
+  'auth/credential-already-in-use': 'This Google account is linked to a different Firebase user. Choose another account or recover the original account in Firebase.',
+  'auth/requires-recent-login': 'Reauthenticate the existing Firebase account before linking Google.',
+}
+
 export function firebaseMessage(error) {
+  if (Object.hasOwn(GOOGLE_AUTH_MESSAGES, error?.code)) return GOOGLE_AUTH_MESSAGES[error.code]
   const code = error?.code?.split('/').at(-1)
   if (code === 'permission-denied') return 'Firebase denied access. Check the project, owner account, and published Firestore rules.'
   if (code === 'unauthenticated' || code === 'user-token-expired') return 'Your Firebase session expired. Sign in again.'
-  if (code === 'invalid-credential' || code === 'user-not-found' || code === 'wrong-password') return 'Firebase could not sign in with that email and password.'
   if (code === 'resource-exhausted') return 'Firestore reached a quota. Check Firebase usage, then retry.'
   if (retryableFirebaseError(error)) return 'Could not reach Firebase. Local changes are saved and will retry.'
   if (error?.code?.startsWith('auth/')) return 'Firebase sign-in could not complete. Check your web configuration and authentication settings.'

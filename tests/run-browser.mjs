@@ -8,11 +8,14 @@ async function firebaseFixture() {
   const projectId = 'demo-money-sync'
   const emulator = { host: '127.0.0.1', authPort: 9099, firestorePort: 8080 }
   const origin = `http://${emulator.host}:${emulator.authPort}`
-  const owner = { email: `money-${crypto.randomUUID()}@example.com`, password: crypto.randomUUID() }
-  const stranger = { email: `stranger-${crypto.randomUUID()}@example.com`, password: crypto.randomUUID() }
+  const owner = { email: `money-${crypto.randomUUID()}@example.com` }
+  const stranger = { email: `stranger-${crypto.randomUUID()}@example.com` }
   for (const user of [owner, stranger]) {
-    const response = await fetch(`${origin}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=emulator`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...user, returnSecureToken: true }),
+    user.googleToken = JSON.stringify({ sub: crypto.randomUUID(), email: user.email, email_verified: true, iss: 'https://accounts.google.com' })
+    const postBody = new URLSearchParams({ providerId: 'google.com', id_token: user.googleToken }).toString()
+    const response = await fetch(`${origin}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=emulator`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ postBody, requestUri: 'http://127.0.0.1:5298', returnSecureToken: true }),
     })
     if (!response.ok) throw new Error(`Could not create a fixture in the Auth emulator (${response.status}).`)
     user.uid = (await response.json()).localId
@@ -46,10 +49,11 @@ let socket
 const pending = new Map()
 let sequence = 0
 async function waitFor(read) {
+  let lastError
   for (let i = 0; i < 100; i++) {
-    try { return await read() } catch { await delay(100) }
+    try { return await read() } catch (error) { lastError = error; await delay(100) }
   }
-  throw new Error('Timed out waiting for browser or server')
+  throw new Error(`Timed out waiting for browser or server: ${lastError?.message || 'No result'}`)
 }
 function send(method, params = {}) {
   const id = ++sequence
@@ -58,6 +62,64 @@ function send(method, params = {}) {
     pending.set(id, { resolve: result => { clearTimeout(timer); resolve(result) }, reject })
     socket.send(JSON.stringify({ id, method, params }))
   })
+}
+
+async function evaluatePopup(target, expression) {
+  const popup = new WebSocket(target.webSocketDebuggerUrl)
+  await new Promise((resolve, reject) => {
+    popup.addEventListener('open', resolve, { once: true })
+    popup.addEventListener('error', reject, { once: true })
+  })
+  try {
+    return await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('The Google emulator popup did not respond.')), 5000)
+      popup.addEventListener('message', event => {
+        const reply = JSON.parse(event.data)
+        if (reply.id !== 1) return
+        clearTimeout(timer)
+        if (reply.error || reply.result.exceptionDetails) reject(new Error(reply.error?.message || reply.result.exceptionDetails.text))
+        else resolve(reply.result.result.value)
+      })
+      popup.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, returnByValue: true, userGesture: true } }))
+    })
+  } finally { popup.close() }
+}
+
+async function verifyGooglePopup(port, fixture) {
+  const setup = await send('Runtime.evaluate', { expression: `import('/tests/firebase-sync.js').then(module => module.mountGoogleSettings(${JSON.stringify(fixture)}))`, awaitPromise: true, returnByValue: true })
+  if (setup.exceptionDetails) throw new Error(setup.exceptionDetails.exception?.description || setup.exceptionDetails.text)
+  const click = name => send('Runtime.evaluate', { expression: `window.moneyGoogleSettings.click(${JSON.stringify(name)})`, userGesture: true })
+  const waitForText = text => waitFor(async () => {
+    const result = await send('Runtime.evaluate', { expression: `({ shown: document.body.textContent.includes(${JSON.stringify(text)}), alert: document.querySelector('[role=alert]')?.textContent })`, returnByValue: true })
+    if (!result.result.value?.shown) throw new Error(`Missing Google settings text: ${text}. ${result.result.value?.alert || ''}`)
+  })
+  const findPopup = (exclude = '') => waitFor(async () => {
+    const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
+    const popup = pages.find(page => page.id !== exclude && page.url.startsWith(`http://${fixture.emulator.host}:${fixture.emulator.authPort}/emulator/auth/handler`))
+    if (!popup) throw new Error('Google popup missing.')
+    return popup
+  })
+  try {
+    await click('Sign in with Google')
+    await waitForText('Waiting for Google.')
+    const stopped = await findPopup()
+    await click('Stop waiting')
+    await waitForText('Stopped waiting for Google.')
+    await click('Sign in with Google')
+    const retried = await findPopup(stopped.id)
+    await waitFor(async () => {
+      const selected = await evaluatePopup(retried, `(() => {
+        if (document.readyState !== 'complete' || typeof finishWithUser !== 'function') return false;
+        const account = [...document.querySelectorAll('.js-reuse-account')].find(item => item.textContent.includes(${JSON.stringify(fixture.owner.email)}));
+        account?.click(); return Boolean(account);
+      })()`)
+      if (!selected) throw new Error('Google emulator account missing.')
+    })
+    await waitForText(fixture.owner.email)
+    console.log('PASS Google popup opens from Settings, can stop waiting, and signs in after retry')
+  } finally {
+    await send('Runtime.evaluate', { expression: 'window.moneyGoogleSettings.finish()', awaitPromise: true })
+  }
 }
 try {
   await serverReady
@@ -108,6 +170,7 @@ try {
   for (const name of result.result.value) console.log(`PASS ${name}`)
   if (process.env.MONEY_FIREBASE_EMULATOR_TEST === '1') {
     const fixture = await firebaseFixture()
+    await verifyGooglePopup(port, fixture)
     const firebase = await send('Runtime.evaluate', { expression: `import('/tests/firebase-sync.js').then(module => module.runFirebaseTests(${JSON.stringify(fixture)}))`, awaitPromise: true, returnByValue: true })
     if (firebase.exceptionDetails) throw new Error(firebase.exceptionDetails.exception?.description || firebase.exceptionDetails.text)
     for (const name of firebase.result.value) console.log(`PASS ${name}`)

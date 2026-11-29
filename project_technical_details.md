@@ -90,7 +90,7 @@ State is managed using Pinia stores with the Composition API pattern. Stores typ
 
 ### Firebase
 
-- The connection and migration UI lives in Settings > Sync. Firebase Auth persists the owner session, while Dexie stores the public Web App configuration, verified project and UID binding, installation allocation, and migration progress. Publishing the owner-scoped [Firestore rules template](firestore.rules) enables access.
+- The connection and migration UI lives in Settings > Sync. Firebase Auth uses Google's popup sign-in and persists the owner session. Linking Google from an existing session keeps the original UID. Dexie stores the public Web App configuration, verified project and UID binding, installation allocation, and migration progress. Publishing the owner-scoped [Firestore rules template](firestore.rules) enables access.
 - Dexie schema version 17 adds `firebase_state`, `firebase_records`, `firebase_outbox`, and `firebase_conflicts`. Ledger writes and outbox entries share a Dexie transaction. Connected devices allocate safe-integer IDs from distinct Firestore-assigned ranges, including while offline.
 - The migration uploads all nine ledger tables in resumable batches and verifies counts and hashes from the server before other devices can join. Money retries work when the app is open. The on-device outbox keeps edits across reloads and sign-out.
 - Firestore stores versioned records, operation acknowledgements, and tombstones per owner. One confirmed records listener applies changes to Dexie. Revision mismatches retain both versions for review. Related writes share Firestore transactions, and book deletions use resumable descendant batches.

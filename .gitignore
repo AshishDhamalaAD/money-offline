@@ -25,3 +25,4 @@ deploy.sh
 *.sln
 *.sw?
 .vercel
+firebase.config.js

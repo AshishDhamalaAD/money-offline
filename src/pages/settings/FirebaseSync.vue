@@ -11,8 +11,6 @@ defineProps({ loginOnly: Boolean })
 const firebase = useFirebaseStore()
 const syncStore = useSyncStore()
 const config = reactive({ apiKey: '', authDomain: '', projectId: '', appId: '' })
-const email = ref('')
-const password = ref('')
 const busy = ref(false)
 const error = ref('')
 const feedback = ref('')
@@ -30,6 +28,7 @@ const tableLabels = {
 }
 
 watch(() => firebase.config, next => { if (next) Object.assign(config, next) }, { immediate: true })
+watch(() => firebase.identity?.googleLinked, linked => { if (linked) error.value = '' })
 
 async function run(action) {
   if (busy.value) return
@@ -51,9 +50,13 @@ function saveConfig() {
 }
 
 function signIn() {
+  return run(() => firebase.signIn())
+}
+
+function linkGoogle() {
   return run(async () => {
-    try { await firebase.signIn(email.value, password.value) }
-    finally { password.value = '' }
+    await firebase.linkGoogle()
+    feedback.value = 'Google linked to your Firebase account.'
   })
 }
 
@@ -128,7 +131,7 @@ function versionText(record) {
 <template>
   <section class="space-y-4 rounded-sm border border-gray-100 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
     <h2 v-if="!loginOnly" class="text-lg font-semibold text-gray-900 dark:text-gray-100">Firebase</h2>
-    <p v-if="firebase.binding && !signedIn" class="text-sm text-gray-600 dark:text-gray-300">Sign in to the Firebase account for {{ firebase.binding.projectId }} to open this device's ledger.</p>
+    <p v-if="firebase.binding && !signedIn" class="text-sm text-gray-600 dark:text-gray-300">Use the Google account linked to the {{ firebase.binding.projectId }} ledger to open Money.</p>
 
     <form v-if="!firebase.config || editingConfig" class="space-y-3" @submit.prevent="saveConfig">
       <p class="text-sm text-gray-600 dark:text-gray-300">Enter the Web App configuration from Firebase Project Settings.</p>
@@ -146,14 +149,18 @@ function versionText(record) {
         <span><strong>Project</strong> {{ firebase.config.projectId }}</span>
         <button type="button" class="font-medium underline" :disabled="busy" @click="editingConfig = true">Edit configuration</button>
       </div>
-      <form v-if="!signedIn" class="space-y-3" @submit.prevent="signIn">
-        <BaseInput v-model="email" label="Firebase email" type="email" autocomplete="username" required />
-        <BaseInput v-model="password" label="Firebase password" type="password" autocomplete="current-password" required />
-        <BaseButton type="submit" size="sm" :loading="busy">Sign in</BaseButton>
-      </form>
+      <BaseButton v-if="!signedIn" size="sm" :loading="firebase.signingIn" :disabled="busy" @click="signIn">Sign in with Google</BaseButton>
       <div v-else class="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span class="break-all"><strong>Account</strong> {{ firebase.identity.email }}</span>
-        <BaseButton size="sm" variant="secondary" :disabled="busy" @click="signOut">Sign out</BaseButton>
+        <div class="flex flex-wrap gap-2">
+          <BaseButton v-if="!firebase.identity.googleLinked" size="sm" :disabled="busy" :loading="firebase.signingIn" @click="linkGoogle">Link Google account</BaseButton>
+          <BaseButton size="sm" variant="secondary" :disabled="busy" @click="signOut">Sign out</BaseButton>
+        </div>
+        <p v-if="!firebase.identity.googleLinked" class="basis-full text-gray-600 dark:text-gray-300">Link Google before signing out to keep using this ledger with the same Firebase account.</p>
+      </div>
+      <div v-if="firebase.signingIn" class="flex flex-wrap items-center gap-2 text-sm">
+        <p role="status">Waiting for Google. Finish in the Google window, then return to Money.</p>
+        <BaseButton variant="secondary" size="sm" @click="firebase.cancelSignIn()">Stop waiting</BaseButton>
       </div>
     </div>
 
