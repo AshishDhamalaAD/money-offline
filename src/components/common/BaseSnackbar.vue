@@ -62,9 +62,9 @@ function handleAction() {
       leave-from-class="translate-y-0 opacity-100"
       leave-to-class="translate-y-3 opacity-0"
     >
-      <div v-if="show" class="fixed inset-x-0 bottom-safe-24 z-50 px-4">
+      <div v-if="show" class="md-action-snackbar fixed inset-x-0 bottom-safe-24 z-50 px-4">
         <div
-          class="mx-auto flex max-w-lg items-center gap-3 rounded-lg bg-gray-900 px-4 py-3 text-white shadow-lg dark:bg-gray-100 dark:text-gray-900"
+          class="md-snackbar mx-auto flex max-w-lg items-center gap-3 rounded-lg bg-gray-900 px-4 py-3 text-white shadow-lg dark:bg-gray-100 dark:text-gray-900"
           role="status"
         >
           <p class="min-w-0 flex-1 text-sm font-medium">{{ message }}</p>

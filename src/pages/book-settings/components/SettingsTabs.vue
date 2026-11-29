@@ -46,11 +46,13 @@ function navigateToTab(tab) {
 </script>
 
 <template>
-  <div ref="scroller" class="flex overflow-x-auto pb-2 pt-1 px-1 gap-2 no-scrollbar -mx-1">
+  <nav ref="scroller" class="md-tabs flex overflow-x-auto pb-2 pt-1 px-1 gap-2 no-scrollbar -mx-1" aria-label="Book settings">
     <button
       v-for="tab in tabs"
       :key="tab.id"
       :ref="registerButton(tab.id)"
+      type="button"
+      :aria-current="activeTab === tab.id ? 'page' : undefined"
       @click="navigateToTab(tab)"
       :class="[
         'rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors',
@@ -61,5 +63,5 @@ function navigateToTab(tab) {
     >
       {{ tab.label }}
     </button>
-  </div>
+  </nav>
 </template>

@@ -109,7 +109,7 @@ function prevPage() {
 
 <template>
   <div
-    class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden dark:bg-gray-900 dark:border-gray-800"
+    class="md-card md-table bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden dark:bg-gray-900 dark:border-gray-800"
   >
     <!-- Header / Controls -->
     <div
@@ -135,7 +135,7 @@ function prevPage() {
     </div>
 
     <!-- Table -->
-    <div class="overflow-x-auto">
+    <div class="md-table-scroll overflow-x-auto">
       <table class="w-full text-sm text-left">
         <thead
           class="bg-gray-50 text-gray-600 font-medium border-b border-gray-100 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
@@ -172,7 +172,7 @@ function prevPage() {
             :class="{ 'cursor-pointer': $attrs.onRowClick }"
             @click="$emit('row-click', row)"
           >
-            <template v-for="col in columns" :key="col.key">
+            <template v-for="(col, columnIndex) in columns" :key="col.key">
               <td
                 v-if="!col.hidden || !col.hidden(row)"
                 :class="[
@@ -183,7 +183,10 @@ function prevPage() {
                 :colspan="col.colspan ? col.colspan(row) : 1"
               >
                 <slot :name="`cell-${col.key}`" :row="row" :value="row[col.key]">
-                  {{ col.format ? col.format(row[col.key]) : row[col.key] }}
+                  <button v-if="$attrs.onRowClick && columnIndex === 0" type="button" class="md-table-row-action" @click.stop="$emit('row-click', row)">
+                    {{ col.format ? col.format(row[col.key]) : row[col.key] }}
+                  </button>
+                  <template v-else>{{ col.format ? col.format(row[col.key]) : row[col.key] }}</template>
                 </slot>
               </td>
             </template>

@@ -100,7 +100,7 @@ async function run(format, mode) {
   <div class="space-y-4">
     <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-100">Export Data</h2>
 
-    <div class="space-y-4 rounded-sm border border-gray-100 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+    <div class="md-card space-y-4 rounded-sm border border-gray-100 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
       <p class="text-sm text-gray-500 dark:text-gray-400">
         Take your transactions with you as a spreadsheet or a printable statement.
       </p>

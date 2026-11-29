@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue"
 import { Bar } from "vue-chartjs"
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from "chart.js"
-import { createChartOptions } from '@/utils/chartOptions'
+import { useChartTheme } from '@/utils/chartOptions'
 import DateRangeTabs from "@/components/common/DateRangeTabs.vue"
 import { filterByDateRange, formatMonthShort } from "@/utils/dateUtils"
 
@@ -37,6 +37,8 @@ const filteredTransactions = computed(() => {
   return filterByDateRange(props.transactions, "date", localStartDate.value, localEndDate.value)
 })
 
+const { chartOptions, series } = useChartTheme()
+
 const chartData = computed(() => {
   const data = {} // { year: { 0: 0, 1: 0, ... } }
   const years = new Set()
@@ -60,7 +62,7 @@ const chartData = computed(() => {
   )
 
   // Distinct colors for years
-  const colors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF", "#FF9F40"]
+  const colors = series.value ?? ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF", "#FF9F40"]
 
   const datasets = sortedYears.map((year, index) => ({
     label: `Year ${year}`,
@@ -74,17 +76,16 @@ const chartData = computed(() => {
   }
 })
 
-const chartOptions = createChartOptions()
 </script>
 
 <template>
-  <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 dark:bg-gray-900 dark:border-gray-800">
+  <div class="md-card bg-white p-4 rounded-lg shadow-sm border border-gray-100 dark:bg-gray-900 dark:border-gray-800">
     <div class="mb-4">
       <h3 class="font-medium text-gray-900 mb-2 dark:text-gray-100">Yearly Comparison</h3>
       <DateRangeTabs v-model="localFilter" v-model:start-date="localStartDate" v-model:end-date="localEndDate" />
     </div>
     <div class="h-64">
-      <Bar v-if="chartData.datasets.length > 0" :data="chartData" :options="chartOptions" />
+      <Bar aria-label="Monthly totals compared by year" v-if="chartData.datasets.length > 0" :data="chartData" :options="chartOptions" />
       <div v-else class="h-full flex items-center justify-center text-gray-500 dark:text-gray-400">No data available</div>
     </div>
   </div>

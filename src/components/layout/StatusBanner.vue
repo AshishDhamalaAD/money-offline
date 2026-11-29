@@ -114,10 +114,10 @@ onUnmounted(() => {
     data-status-banner
     role="status"
     aria-live="polite"
-    class="sticky top-0 z-40 bg-white text-center text-xs font-medium dark:bg-gray-900"
+    class="md-status-banner sticky top-0 z-40 bg-white text-center text-xs font-medium dark:bg-gray-900"
     style="padding-top: env(safe-area-inset-top, 0px)"
   >
-    <div v-if="message" :class="['flex items-center justify-center gap-2 border-b px-4 py-1.5', toneClasses]">
+    <div v-if="message" :data-tone="tone" :class="['md-status-message flex items-center justify-center gap-2 border-b px-4 py-1.5', toneClasses]">
       <IconSpinner v-if="tone === 'busy' && uploadQueueState.uploading" class="h-3.5 w-3.5 shrink-0" />
       <span v-else class="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden="true"></span>
       <span class="min-w-0 leading-snug">{{ message }}</span>

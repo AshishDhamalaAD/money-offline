@@ -97,7 +97,7 @@ function goBack() {
     <main class="p-4 space-y-6">
       <ResourceState :resources="[contactStore]" />
       <BaseError :message="operationError" :action-label="operationAction" :busy="operationBusy" @retry="retryOperation" />
-      <div class="bg-white p-4 rounded-xl shadow-sm space-y-4 dark:bg-gray-900 dark:border dark:border-gray-800">
+      <div class="md-card bg-white p-4 rounded-xl shadow-sm space-y-4 dark:bg-gray-900 dark:border dark:border-gray-800">
         <BaseInput v-model="form.name" label="Name" autoFocus required />
         <BaseInput v-model="form.phone" label="Phone (Optional)" />
       </div>

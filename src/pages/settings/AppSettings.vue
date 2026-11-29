@@ -109,7 +109,7 @@ async function testNotification() {
 <template>
   <div class="space-y-6">
     <!-- Install -->
-    <section class="rounded-lg border border-gray-100 bg-white p-6 shadow dark:border-gray-800 dark:bg-gray-900">
+    <section class="md-card rounded-lg border border-gray-100 bg-white p-6 shadow dark:border-gray-800 dark:bg-gray-900">
       <div class="space-y-1">
         <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Install app</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -147,7 +147,7 @@ async function testNotification() {
     </section>
 
     <!-- Reminders -->
-    <section class="rounded-lg border border-gray-100 bg-white p-6 shadow dark:border-gray-800 dark:bg-gray-900">
+    <section class="md-card rounded-lg border border-gray-100 bg-white p-6 shadow dark:border-gray-800 dark:bg-gray-900">
       <div class="flex items-start justify-between gap-4">
         <div class="space-y-1">
           <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Recurring reminders</h2>

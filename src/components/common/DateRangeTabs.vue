@@ -94,14 +94,15 @@ watch(
 
 <template>
   <div class="space-y-3">
-    <div class="flex items-center gap-2 overflow-x-auto pb-2 pt-1 no-scrollbar -mx-4 px-4">
+    <div class="md-filter-strip flex items-center gap-2 overflow-x-auto pb-2 pt-1 no-scrollbar -mx-4 px-4" role="group" aria-label="Date range">
       <button
         v-for="opt in filterOptions"
         :key="opt.value"
+        type="button"
         :aria-pressed="modelValue === opt.value"
         @click="updateFilter(opt.value)"
         :class="[
-          'rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+          'md-filter-chip rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors',
           modelValue === opt.value
             ? 'bg-indigo-600 text-white shadow-md dark:bg-indigo-500'
             : 'bg-white text-gray-600 ring-1 ring-gray-200 shadow-sm dark:bg-gray-800 dark:text-gray-200 dark:ring-gray-700',
@@ -114,7 +115,7 @@ watch(
     <!-- Custom Date Range Pickers -->
     <div
       v-if="modelValue === 'custom'"
-      class="grid grid-cols-2 gap-3 bg-white p-4 rounded-sm shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800"
+      class="md-date-fields grid grid-cols-2 gap-3 bg-white p-4 rounded-sm shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800"
     >
       <BaseInput
         :model-value="startDate"

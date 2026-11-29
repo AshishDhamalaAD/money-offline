@@ -19,7 +19,7 @@ onMounted(() => health.refresh())
 <template>
   <section aria-labelledby="storage-health-heading" class="space-y-4">
     <h2 id="storage-health-heading" class="text-lg font-semibold text-gray-800 dark:text-gray-100">Storage Health</h2>
-    <div class="space-y-4 rounded-sm border border-gray-100 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+    <div class="md-card space-y-4 rounded-sm border border-gray-100 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
       <div v-if="health.estimate" class="space-y-2">
         <p class="text-sm text-gray-900 dark:text-gray-100">
           About {{ formatStorageBytes(health.estimate.usage) }} of {{ formatStorageBytes(health.estimate.quota) }} used

@@ -25,7 +25,7 @@ export default defineConfig({
             registerType: 'prompt',
             injectRegister: null,
             injectManifest: {
-                globPatterns: ['**/*.{js,css,html,png,ico,svg,webmanifest}']
+                globPatterns: ['**/*.{js,css,html,png,ico,svg,webmanifest,woff2}']
             },
             includeAssets: [
                 'favicon.ico',

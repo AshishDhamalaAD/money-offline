@@ -449,7 +449,7 @@ async function deleteTransaction() {
         <template #after-description>
 
       <!-- Image Upload -->
-      <div class="space-y-4 rounded-sm bg-white p-4 shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800">
+      <div class="md-card space-y-4 rounded-sm bg-white p-4 shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800">
         <div v-if="productImages.length > 0">
           <h3 class="font-medium text-gray-900 mb-2 dark:text-gray-100">Product Images</h3>
           <LightGallery :images="productImages" />

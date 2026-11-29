@@ -107,6 +107,7 @@ Polished interface for a premium user experience.
 - **Toast Notifications**: Non-intrusive feedback messages for user actions (success, error).
 - **Searchable Selects**: Multi-select capable dropdowns with search, hidden selected options to prevent duplicates, and clear-all buttons for fast adjustments in forms and filters.
 - **Responsive Design**: Optimized for both desktop and mobile devices.
+- **Mobile Material 3** brings Google's baseline purple light and dark palettes, compact navigation, outlined fields, and larger touch targets to viewports under 600 CSS pixels.
 
 - **Device secret storage**: API tokens are encrypted on secure origins using a device-local key. Non-secure contexts show a legacy-storage warning. App records are not encrypted by this feature.
 - **Touch charts**: Larger tooltips and point hit areas make month/year charts easier to inspect on a phone.

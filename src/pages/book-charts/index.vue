@@ -203,7 +203,7 @@ function removeExcludeProduct(id) {
       <BaseError :message="operationError" :action-label="operationAction" :busy="operationBusy" @retry="retryOperation" />
       <ResourceState :resources="[transactionStore, categoryStore, productStore]">
       <!-- Top Filter Section -->
-      <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 space-y-4 dark:bg-gray-900 dark:border-gray-800">
+      <div class="md-card bg-white p-4 rounded-lg shadow-sm border border-gray-100 space-y-4 dark:bg-gray-900 dark:border-gray-800">
         <div class="flex justify-between items-center">
           <h2 class="font-semibold text-gray-800 dark:text-gray-100">Global Filters</h2>
           <button
@@ -225,9 +225,10 @@ function removeExcludeProduct(id) {
         <!-- Collapsible Advanced Filters -->
         <div v-if="showFilters" class="pt-4 border-t border-gray-100 space-y-4 dark:border-gray-800">
           <!-- Transaction Type -->
-          <div class="flex rounded-sm bg-gray-100 p-1 w-full md:w-64 dark:bg-gray-800">
+          <div class="md-segments flex rounded-sm bg-gray-100 p-1 w-full md:w-64 dark:bg-gray-800">
             <button
               @click="tempFilters.type = 'in'"
+              :aria-pressed="tempFilters.type === 'in'"
               :class="[
                 'flex-1 rounded-sm py-1.5 text-sm font-medium transition-all',
                 tempFilters.type === 'in'
@@ -239,6 +240,7 @@ function removeExcludeProduct(id) {
             </button>
             <button
               @click="tempFilters.type = 'out'"
+              :aria-pressed="tempFilters.type === 'out'"
               :class="[
                 'flex-1 rounded-sm py-1.5 text-sm font-medium transition-all',
                 tempFilters.type === 'out'
@@ -304,48 +306,56 @@ function removeExcludeProduct(id) {
           </span>
 
           <!-- Include Categories -->
-          <span
+          <button
+            type="button"
             v-for="id in appliedFilters.includeCategoryIds"
             :key="'inc-cat-' + id"
-            class="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-full flex items-center gap-1 cursor-pointer hover:bg-gray-200 transition-colors dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+            class="md-input-chip bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-full flex items-center gap-1 cursor-pointer hover:bg-gray-200 transition-colors dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+            :aria-label="`Remove included category ${categoryStore.categories.find((item) => item.id === id)?.name || 'filter'}`"
             @click="removeIncludeCategory(id)"
           >
             + Cat: {{ categoryStore.categories.find((c) => c.id === id)?.name }}
             <IconX class="w-3 h-3 text-gray-500 hover:text-red-500 dark:text-gray-300" />
-          </span>
+          </button>
 
           <!-- Exclude Categories -->
-          <span
+          <button
+            type="button"
             v-for="id in appliedFilters.excludeCategoryIds"
             :key="'exc-cat-' + id"
-            class="bg-red-50 text-red-700 text-xs px-2 py-1 rounded-full flex items-center gap-1 cursor-pointer hover:bg-red-100 transition-colors dark:bg-red-900/30 dark:text-red-200"
+            class="md-input-chip bg-red-50 text-red-700 text-xs px-2 py-1 rounded-full flex items-center gap-1 cursor-pointer hover:bg-red-100 transition-colors dark:bg-red-900/30 dark:text-red-200"
+            :aria-label="`Remove excluded category ${categoryStore.categories.find((item) => item.id === id)?.name || 'filter'}`"
             @click="removeExcludeCategory(id)"
           >
             - Cat: {{ categoryStore.categories.find((c) => c.id === id)?.name }}
             <IconX class="w-3 h-3 text-red-500 hover:text-red-700" />
-          </span>
+          </button>
 
           <!-- Include Products -->
-          <span
+          <button
+            type="button"
             v-for="id in appliedFilters.includeProductIds"
             :key="'inc-prod-' + id"
-            class="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-full flex items-center gap-1 cursor-pointer hover:bg-gray-200 transition-colors dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+            class="md-input-chip bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-full flex items-center gap-1 cursor-pointer hover:bg-gray-200 transition-colors dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+            :aria-label="`Remove included product ${productStore.products.find((item) => item.id === id)?.name || 'filter'}`"
             @click="removeIncludeProduct(id)"
           >
             + Prod: {{ productStore.products.find((p) => p.id === id)?.name }}
             <IconX class="w-3 h-3 text-gray-500 hover:text-red-500 dark:text-gray-300" />
-          </span>
+          </button>
 
           <!-- Exclude Products -->
-          <span
+          <button
+            type="button"
             v-for="id in appliedFilters.excludeProductIds"
             :key="'exc-prod-' + id"
-            class="bg-red-50 text-red-700 text-xs px-2 py-1 rounded-full flex items-center gap-1 cursor-pointer hover:bg-red-100 transition-colors dark:bg-red-900/30 dark:text-red-200"
+            class="md-input-chip bg-red-50 text-red-700 text-xs px-2 py-1 rounded-full flex items-center gap-1 cursor-pointer hover:bg-red-100 transition-colors dark:bg-red-900/30 dark:text-red-200"
+            :aria-label="`Remove excluded product ${productStore.products.find((item) => item.id === id)?.name || 'filter'}`"
             @click="removeExcludeProduct(id)"
           >
             - Prod: {{ productStore.products.find((p) => p.id === id)?.name }}
             <IconX class="w-3 h-3 text-red-500 hover:text-red-700" />
-          </span>
+          </button>
         </div>
       </div>
 

@@ -102,7 +102,7 @@ onUnmounted(() => {
       <div
         v-if="modelValue"
         ref="dialogRef"
-        class="fixed inset-0 z-[60] flex flex-col bg-black/95 text-white"
+        class="md-media-viewer fixed inset-0 z-[60] flex flex-col bg-black/95 text-white"
         role="dialog"
         aria-modal="true"
         aria-label="Attachment viewer"
@@ -154,7 +154,7 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <div v-if="urls.length > 1" class="flex justify-center gap-2 pb-safe-4 pt-3">
+        <div v-if="urls.length > 1" class="md-media-pagination flex justify-center gap-2 pb-safe-4 pt-3">
           <button
             v-for="(url, i) in urls"
             :key="url"
@@ -164,6 +164,7 @@ onUnmounted(() => {
               i === index ? 'bg-white' : 'bg-white/35',
             ]"
             :aria-label="`Show attachment ${i + 1}`"
+            :aria-current="i === index ? 'true' : undefined"
             @click="index = i"
           ></button>
         </div>

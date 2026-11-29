@@ -10,7 +10,7 @@ const bottomPadding = computed(() => (route.meta.tab ? "pb-safe-24" : "pb-safe-2
 </script>
 
 <template>
-  <div :class="['min-h-screen bg-gray-50 dark:bg-gray-950 transition-colors', bottomPadding]">
+  <div :class="['money-page min-h-screen bg-gray-50 dark:bg-gray-950 transition-colors', bottomPadding, { 'money-page-with-nav': route.meta.tab }]">
     <slot />
   </div>
 </template>

@@ -65,7 +65,7 @@ function confirm() {
 
       <slot />
 
-      <div class="flex gap-3">
+      <div class="md-confirm-actions flex gap-3">
         <BaseButton data-dialog-cancel variant="secondary" block :disabled="loading" @click="cancel">{{ cancelLabel }}</BaseButton>
         <BaseButton :variant="variant" block :loading="loading" @click="confirm">{{ confirmLabel }}</BaseButton>
       </div>

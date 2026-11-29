@@ -45,7 +45,7 @@ function go(tab) {
 
 <template>
   <nav
-    class="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 pb-safe-2 backdrop-blur dark:border-gray-800 dark:bg-gray-900/95"
+    class="md-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 pb-safe-2 backdrop-blur dark:border-gray-800 dark:bg-gray-900/95"
     aria-label="Primary"
   >
     <div class="mx-auto flex max-w-lg">
@@ -56,12 +56,13 @@ function go(tab) {
         @click="go(tab)"
         :aria-current="isActive(tab) ? 'page' : undefined"
         :class="[
-          'flex flex-1 flex-col items-center gap-1 pb-1 pt-2 text-xs font-medium transition-colors',
+          'md-nav-item flex flex-1 flex-col items-center gap-1 pb-1 pt-2 text-xs font-medium transition-colors',
           isActive(tab)
             ? 'text-indigo-600 dark:text-indigo-300'
             : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200',
         ]"
       >
+        <span class="md-nav-icon" aria-hidden="true">
         <svg
           v-if="tab.icon === 'home'"
           class="h-6 w-6"
@@ -113,6 +114,7 @@ function go(tab) {
           <circle cx="12" cy="12" r="2.5" />
         </svg>
 
+        </span>
         <span>{{ tab.label }}</span>
       </button>
     </div>

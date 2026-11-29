@@ -3,6 +3,7 @@ import { usePageFeedback } from "@/composables/usePageFeedback"
 
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
+import { onClickOutside } from "@vueuse/core"
 
 import { formatDate, formatMonthShort, formatMonthYear, getMonthKey, getNepalDate } from "@/utils/dateUtils"
 import { descriptionToText } from "@/utils/description"
@@ -20,6 +21,7 @@ import { useProductStore } from "@/store/productStore"
 import IconCaretDown from "@/assets/icons/IconCaretDown.vue"
 import IconSettings from "@/assets/icons/IconSettings.vue"
 import IconEdit from "@/assets/icons/IconEdit.vue"
+import IconEllipsisVertical from "@/assets/icons/IconEllipsisVertical.vue"
 import IconFilter from "@/assets/icons/IconFilter.vue"
 import IconChartBar from "@/assets/icons/IconChartBar.vue"
 import IconSelect from "@/assets/icons/IconSelect.vue"
@@ -332,9 +334,30 @@ const tempFilterProduct = ref("")
 const headerOffset = ref(64)
 const activeMonth = ref("")
 let scrollFrame = null
+let headerObserver = null
+const bookActions = ref(null)
+const bookActionsTrigger = ref(null)
+
+function closeBookActions(restoreFocus = false) {
+  if (!bookActions.value?.open) return
+  bookActions.value.open = false
+  if (restoreFocus) bookActionsTrigger.value?.focus()
+}
+
+onClickOutside(bookActions, () => closeBookActions())
+
+function openCharts() {
+  closeBookActions()
+  router.push({ name: "book-charts", params: { bookId: bookId.value } })
+}
+
+function renameFromBookActions() {
+  closeBookActions(true)
+  openEditBook()
+}
 
 function measureHeader() {
-  const header = document.querySelector("header")
+  const header = document.querySelector("[data-page-header]")
   const banner = document.querySelector("[data-status-banner]")
   const bannerHeight = banner ? banner.offsetHeight : 0
   if (header) headerOffset.value = header.offsetHeight + bannerHeight
@@ -366,7 +389,8 @@ function jumpToMonth(key) {
   if (!section) return
 
   const top = section.getBoundingClientRect().top + window.scrollY - headerOffset.value
-  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" })
+  const reduceMotion = window.matchMedia("(width < 600px) and (prefers-reduced-motion: reduce)").matches
+  window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? "auto" : "smooth" })
   activeMonth.value = key
 }
 
@@ -411,6 +435,11 @@ onMounted(async () => {
     await nextTick()
     measureHeader()
     updateActiveMonth()
+    const header = document.querySelector("[data-page-header]")
+    if (header) {
+      headerObserver ??= new ResizeObserver(measureHeader)
+      headerObserver.observe(header)
+    }
 
     window.addEventListener("scroll", onPageScroll, { passive: true })
     window.addEventListener("resize", measureHeader)
@@ -420,6 +449,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   transactionStore.closeTransactionList()
+  headerObserver?.disconnect()
   window.removeEventListener("scroll", onPageScroll)
   window.removeEventListener("resize", measureHeader)
   window.removeEventListener("status-banner-resize", measureHeader)
@@ -899,14 +929,14 @@ async function handleRefresh() {
   <PageLayout>
     <PageHeader :title="book?.name || 'Book Details'" :back-route="{ name: 'dashboard' }">
       <template #actions>
-        <button
+        <button type="button"
           aria-label="View book charts"
-          @click="router.push({ name: 'book-charts', params: { bookId } })"
-          class="rounded-full bg-gray-100 p-2 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+          @click="openCharts"
+          class="md-desktop-only rounded-full bg-gray-100 p-2 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
         >
           <IconChartBar class="h-5 w-5" />
         </button>
-        <button
+        <button type="button"
           aria-label="Open book settings"
           @click="router.push({ name: 'book-settings-products', params: { bookId } })"
           class="rounded-full bg-gray-100 p-2 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
@@ -915,10 +945,17 @@ async function handleRefresh() {
         </button>
         <button type="button" aria-label="Rename book"
           @click="openEditBook"
-          class="rounded-full bg-gray-100 p-2 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+          class="md-desktop-only rounded-full bg-gray-100 p-2 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
         >
           <IconEdit />
         </button>
+        <details ref="bookActions" class="md-mobile-only md-overflow" @keydown.esc.stop="closeBookActions(true)" @focusout="!$event.currentTarget.contains($event.relatedTarget) && closeBookActions()">
+          <summary ref="bookActionsTrigger" aria-label="More book actions"><IconEllipsisVertical /></summary>
+          <div class="md-menu">
+            <button type="button" @click="openCharts"><IconChartBar /> View charts</button>
+            <button type="button" @click="renameFromBookActions"><IconEdit /> Rename book</button>
+          </div>
+        </details>
       </template>
     </PageHeader>
 
@@ -935,7 +972,7 @@ async function handleRefresh() {
 
             <button
               @click="showStats = !showStats"
-              class="text-[15px] text-[#007AFF] font-medium flex items-center gap-1"
+              class="md-text-action text-[15px] text-[#007AFF] font-medium flex items-center gap-1"
             >
               {{ showStats ? "Hide Stats" : "Show Stats" }}
               <IconCaretDown class="transition-transform duration-200" :class="{ 'rotate-180': showStats }" />
@@ -972,7 +1009,7 @@ async function handleRefresh() {
             <button
               @click="enterSelection"
               :disabled="filteredTransactions.length === 0"
-              class="flex items-center justify-center w-11 rounded-sm bg-white shadow-sm ring-1 ring-gray-200 text-gray-600 hover:bg-gray-50 active:bg-gray-100 disabled:opacity-40 dark:bg-gray-900 dark:ring-gray-800 dark:text-gray-200 dark:hover:bg-gray-800 dark:active:bg-gray-800"
+              class="md-filter-action flex items-center justify-center w-11 rounded-sm bg-white shadow-sm ring-1 ring-gray-200 text-gray-600 hover:bg-gray-50 active:bg-gray-100 disabled:opacity-40 dark:bg-gray-900 dark:ring-gray-800 dark:text-gray-200 dark:hover:bg-gray-800 dark:active:bg-gray-800"
               aria-label="Select transactions"
             >
               <IconSelect />
@@ -980,12 +1017,12 @@ async function handleRefresh() {
             <button
               @click="openFilterModal()"
               aria-label="Filter transactions"
-              class="flex items-center justify-center w-11 rounded-sm bg-white shadow-sm ring-1 ring-gray-200 text-gray-600 hover:bg-gray-50 active:bg-gray-100 relative dark:bg-gray-900 dark:ring-gray-800 dark:text-gray-200 dark:hover:bg-gray-800 dark:active:bg-gray-800"
+              class="md-filter-action flex items-center justify-center w-11 rounded-sm bg-white shadow-sm ring-1 ring-gray-200 text-gray-600 hover:bg-gray-50 active:bg-gray-100 relative dark:bg-gray-900 dark:ring-gray-800 dark:text-gray-200 dark:hover:bg-gray-800 dark:active:bg-gray-800"
             >
               <IconFilter />
               <div
                 v-if="activeFiltersCount > 0"
-                class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-[#F2F2F7] dark:border-gray-900"
+                class="md-badge absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-[#F2F2F7] dark:border-gray-900"
               >
                 {{ activeFiltersCount }}
               </div>
@@ -1021,7 +1058,7 @@ async function handleRefresh() {
             >
               <!-- Sticky month header -->
               <div
-                class="sticky z-10 flex items-center justify-between rounded-sm bg-gray-50/95 py-2 backdrop-blur dark:bg-gray-950/95"
+                class="md-date-heading sticky z-10 flex items-center justify-between rounded-sm bg-gray-50/95 py-2 backdrop-blur dark:bg-gray-950/95"
                 :style="{ top: `${headerOffset}px` }"
               >
                 <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-700 dark:text-gray-200">
@@ -1072,7 +1109,7 @@ async function handleRefresh() {
     <!-- Month scrubber -->
     <nav
       v-if="hasScrubber"
-      class="fixed right-1 top-1/2 z-30 flex max-h-[60vh] -translate-y-1/2 flex-col items-center gap-0.5 overflow-y-auto rounded-full bg-white/85 px-1 py-2 shadow-sm ring-1 ring-gray-200 backdrop-blur no-scrollbar dark:bg-gray-900/85 dark:ring-gray-700"
+      class="md-month-scrubber fixed right-1 top-1/2 z-30 flex max-h-[60vh] -translate-y-1/2 flex-col items-center gap-0.5 overflow-y-auto rounded-full bg-white/85 px-1 py-2 shadow-sm ring-1 ring-gray-200 backdrop-blur no-scrollbar dark:bg-gray-900/85 dark:ring-gray-700"
       aria-label="Jump to month"
     >
       <button
@@ -1096,7 +1133,7 @@ async function handleRefresh() {
     <!-- Selection bar -->
     <div
       v-if="isSelecting"
-      class="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white px-4 pt-3 pb-safe-4 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] dark:border-gray-800 dark:bg-gray-900"
+      class="md-selection-bar fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white px-4 pt-3 pb-safe-4 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] dark:border-gray-800 dark:bg-gray-900"
     >
       <div class="mx-auto max-w-lg">
         <div class="flex items-center justify-between gap-3">

@@ -76,14 +76,14 @@ async function remove() {
       <p class="text-sm text-gray-500 dark:text-gray-400">Deleted transactions are kept on this device for 30 days. Trash is excluded from backups and sync.</p>
       <p v-if="message" role="status" class="text-sm text-indigo-700 dark:text-indigo-300">{{ message }}</p>
       <p v-if="resource.ready && !resource.error && !rows.length" class="py-8 text-center text-gray-500 dark:text-gray-400">Trash is empty.</p>
-      <article v-for="entry in rows" :key="entry.id" class="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+      <article v-for="entry in rows" :key="entry.id" class="md-card space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
         <div class="flex items-start justify-between gap-3 text-sm text-gray-900 dark:text-gray-100">
           <span>{{ formatDateTime(entry.row.date) }}</span>
           <strong class="shrink-0">{{ entry.row.type === 'out' ? '-' : '+' }}{{ formatCurrency(entry.row.amount) }}</strong>
         </div>
         <div class="flex flex-wrap gap-2 text-xs">
           <span class="rounded-full bg-gray-100 px-2 py-1 font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-200">{{ entry.row.type === 'in' ? 'Cash in' : 'Cash out' }}</span>
-          <span v-for="category in entry.details.categories" :key="category" class="rounded-full bg-indigo-50 px-2 py-1 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200">{{ category }}</span>
+          <span v-for="category in entry.details.categories" :key="category" class="md-transaction-tag rounded-full bg-indigo-50 px-2 py-1 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200">{{ category }}</span>
         </div>
         <ul v-if="entry.row.products?.length" class="space-y-3 border-y border-gray-100 py-3 dark:border-gray-800" aria-label="Transaction items">
           <li v-for="(item, index) in entry.row.products" :key="index" class="flex items-start justify-between gap-3 text-sm">

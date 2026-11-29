@@ -47,8 +47,8 @@ const bgColor = {
       leave-from-class="translate-y-0 opacity-100"
       leave-to-class="translate-y-2 opacity-0"
     >
-      <div v-if="show" class="fixed top-4 left-1/2 -translate-x-1/2 z-9999 max-w-md w-full px-4">
-        <div :class="[bgColor[type], 'rounded-lg shadow-lg p-4 flex items-start gap-3 text-white dark:shadow-black/30']">
+      <div v-if="show" class="md-toast fixed top-4 left-1/2 -translate-x-1/2 z-9999 max-w-md w-full px-4">
+        <div :class="[bgColor[type], 'md-snackbar rounded-lg shadow-lg p-4 flex items-start gap-3 text-white dark:shadow-black/30']">
           <!-- Icon -->
           <div aria-hidden="true" class="shrink-0">
             <svg v-if="type === 'error'" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">

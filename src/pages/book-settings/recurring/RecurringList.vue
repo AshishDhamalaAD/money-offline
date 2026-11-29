@@ -100,7 +100,7 @@ async function toggle(rule) {
             v-for="rule in sortedRules"
             :key="rule.id"
             @click="navigateToEdit(rule)"
-            class="flex items-center justify-between gap-3 rounded-sm bg-white p-4 shadow-sm ring-1 ring-gray-100 transition-colors hover:bg-gray-50 dark:bg-gray-900 dark:ring-gray-800 dark:hover:bg-gray-800"
+            class="md-card md-list-row flex items-center justify-between gap-3 rounded-sm bg-white p-4 shadow-sm ring-1 ring-gray-100 transition-colors hover:bg-gray-50 dark:bg-gray-900 dark:ring-gray-800 dark:hover:bg-gray-800"
           >
             <div class="min-w-0">
               <p class="truncate font-medium text-gray-900 dark:text-gray-100"><button type="button" class="rounded-sm text-left" @click.stop="navigateToEdit(rule)">{{ ruleTitle(rule) }}</button></p>

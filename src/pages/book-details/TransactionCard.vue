@@ -64,15 +64,16 @@ const allImages = computed(() => {
 </script>
 
 <template>
-  <div class="rounded-sm bg-white p-4 shadow-sm ring-1 ring-gray-100 dark:bg-gray-900 dark:ring-gray-800">
+  <div class="md-card rounded-sm bg-white p-4 shadow-sm ring-1 ring-gray-100 dark:bg-gray-900 dark:ring-gray-800">
     <!-- Row 1: Type + Category + Calculation -->
-    <div class="flex items-center justify-between mb-3">
+    <div class="md-transaction-heading flex items-center justify-between mb-3">
       <div class="flex items-center gap-2">
+        <span class="md-mobile-only md-transaction-tag md-transaction-type" :data-type="transaction.type">{{ transaction.type === 'in' ? 'Cash in' : 'Cash out' }}</span>
         <!-- Type Label -->
         <span
           v-if="paymentMode"
           :class="[
-            'px-3 py-1 rounded-md text-xs font-medium',
+            'md-transaction-tag px-3 py-1 rounded-md text-xs font-medium',
             'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-100',
           ]"
         >
@@ -83,7 +84,7 @@ const allImages = computed(() => {
         <span
           v-for="category in categories"
           :key="category.id"
-          class="px-3 py-1 rounded-md text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-100"
+          class="md-transaction-tag px-3 py-1 rounded-md text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-100"
         >
           {{ category.name }}
         </span>
@@ -136,7 +137,7 @@ const allImages = computed(() => {
 
     <div
       v-if="allImages.length > 0"
-      class="flex items-start gap-2"
+      class="md-transaction-attachments flex items-start gap-2"
       :class="{
         'mt-2': descriptionText,
       }"

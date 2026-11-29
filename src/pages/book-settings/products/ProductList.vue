@@ -145,7 +145,7 @@ function navigateToEdit(item) {
             v-for="item in paginatedItems"
             :key="item.id"
             @click="navigateToEdit(item)"
-            class="flex justify-between items-center gap-2 bg-white p-4 rounded-sm shadow-sm cursor-pointer hover:bg-gray-50 transition-colors dark:bg-gray-900 dark:hover:bg-gray-800 dark:border dark:border-gray-800"
+            class="md-card md-list-row flex justify-between items-center gap-2 bg-white p-4 rounded-sm shadow-sm cursor-pointer hover:bg-gray-50 transition-colors dark:bg-gray-900 dark:hover:bg-gray-800 dark:border dark:border-gray-800"
           >
             <div class="flex items-center gap-4">
               <div v-if="item.attachments && item.attachments.length > 0" class="shrink-0 relative">

@@ -177,7 +177,7 @@ async function startImport() {
   <div class="space-y-4">
     <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-100">Database Backup & Restore</h2>
 
-    <div class="bg-white rounded-sm p-4 shadow-sm space-y-4 border border-gray-100 dark:bg-gray-900 dark:border-gray-800">
+    <div class="md-card bg-white rounded-sm p-4 shadow-sm space-y-4 border border-gray-100 dark:bg-gray-900 dark:border-gray-800">
       <!-- Export Section -->
       <div class="space-y-3">
         <div class="flex items-center justify-between">

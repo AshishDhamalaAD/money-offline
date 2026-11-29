@@ -11,7 +11,7 @@ import {
   PointElement,
   CategoryScale,
 } from "chart.js"
-import { createChartOptions } from '@/utils/chartOptions'
+import { useChartTheme } from '@/utils/chartOptions'
 import DateRangeTabs from "@/components/common/DateRangeTabs.vue"
 import { filterByDateRange, formatMonthYear, getMonthKey } from "@/utils/dateUtils"
 
@@ -51,6 +51,8 @@ const filteredTransactions = computed(() => {
   return filterByDateRange(props.transactions, "date", localStartDate.value, localEndDate.value)
 })
 
+const { chartOptions, series } = useChartTheme()
+
 const chartData = computed(() => {
   const data = new Map()
 
@@ -79,8 +81,8 @@ const chartData = computed(() => {
     datasets: [
       {
         label: props.filterType === "out" ? "Monthly Expenses" : "Monthly Income",
-        backgroundColor: "#f87979",
-        borderColor: "#f87979",
+        backgroundColor: series.value?.[0] ?? "#f87979",
+        borderColor: series.value?.[0] ?? "#f87979",
         data: points.map((point) => point.total),
         tension: 0.1,
       },
@@ -88,17 +90,16 @@ const chartData = computed(() => {
   }
 })
 
-const chartOptions = createChartOptions()
 </script>
 
 <template>
-  <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 dark:bg-gray-900 dark:border-gray-800">
+  <div class="md-card bg-white p-4 rounded-lg shadow-sm border border-gray-100 dark:bg-gray-900 dark:border-gray-800">
     <div class="mb-4">
       <h3 class="font-medium text-gray-900 mb-2 dark:text-gray-100">Monthly Trends</h3>
       <DateRangeTabs v-model="localFilter" v-model:start-date="localStartDate" v-model:end-date="localEndDate" />
     </div>
     <div class="h-64">
-      <Line :data="chartData" :options="chartOptions" />
+      <Line aria-label="Monthly transaction trends" :data="chartData" :options="chartOptions" />
     </div>
   </div>
 </template>

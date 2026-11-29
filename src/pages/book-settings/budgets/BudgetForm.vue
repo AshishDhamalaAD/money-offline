@@ -127,7 +127,7 @@ function goBack() {
     <main class="space-y-6 p-4">
       <ResourceState :resources="[budgetStore, categoryStore]" />
       <BaseError :message="operationError" :action-label="operationAction" :busy="operationBusy" @retry="retryOperation" />
-      <div class="space-y-4 rounded-sm bg-white p-4 shadow-sm dark:border dark:border-gray-800 dark:bg-gray-900">
+      <div class="md-card space-y-4 rounded-sm bg-white p-4 shadow-sm dark:border dark:border-gray-800 dark:bg-gray-900">
         <BaseSearchableSelect
           v-model="form.category_id"
           label="Category"

@@ -1,6 +1,6 @@
 import { nextTick, onMounted, ref, watch } from "vue"
 
-// Keeps the active pill visible in a horizontally scrolling tab strip.
+// Keeps the active tab visible in a horizontally scrolling tab strip.
 // Navigating between tabs mounts a fresh strip at scrollLeft 0, which would
 // otherwise leave the active tab (Budgets, Recurring) off-screen while the
 // strip shows the first few labels.
@@ -24,7 +24,8 @@ export function useCenteredTab(activeTab) {
     const buttonRect = button.getBoundingClientRect()
     const delta = buttonRect.left - containerRect.left - (containerRect.width - buttonRect.width) / 2
 
-    container.scrollTo({ left: Math.max(0, container.scrollLeft + delta), behavior: "smooth" })
+    const reduceMotion = window.matchMedia("(width < 600px) and (prefers-reduced-motion: reduce)").matches
+    container.scrollTo({ left: Math.max(0, container.scrollLeft + delta), behavior: reduceMotion ? "auto" : "smooth" })
   }
 
   onMounted(() => nextTick(center))

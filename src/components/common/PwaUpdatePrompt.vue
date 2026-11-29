@@ -52,12 +52,12 @@ onBeforeUnmount(() => {
     >
       <div
         v-if="showUpdate || showOfflineReady"
-        class="fixed inset-x-0 bottom-0 z-50 px-4 pb-safe-4"
+        class="md-pwa-position fixed inset-x-0 bottom-0 z-50 px-4 pb-safe-4"
       >
         <div
-          class="mx-auto flex max-w-md items-center gap-3 rounded-xl bg-gray-900 px-4 py-3 text-white shadow-lg dark:bg-gray-800"
+          class="md-snackbar mx-auto flex max-w-md items-center gap-3 rounded-xl bg-gray-900 px-4 py-3 text-white shadow-lg dark:bg-gray-800"
         >
-          <p class="flex-1 text-sm font-medium">
+          <p role="status" class="flex-1 text-sm font-medium">
             <template v-if="showUpdate">A new version is available.</template>
             <template v-else>Ready to work offline.</template>
           </p>

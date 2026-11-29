@@ -146,7 +146,7 @@ function navigateToEdit(item) {
             tabindex="0"
             @keydown.enter.self.prevent="navigateToEdit(item)"
             @keydown.space.self.prevent="navigateToEdit(item)"
-            class="flex justify-between items-center bg-white p-4 rounded-sm shadow-sm cursor-pointer hover:bg-gray-50 transition-colors dark:bg-gray-900 dark:hover:bg-gray-800 dark:border dark:border-gray-800"
+            class="md-card md-list-row flex justify-between items-center bg-white p-4 rounded-sm shadow-sm cursor-pointer hover:bg-gray-50 transition-colors dark:bg-gray-900 dark:hover:bg-gray-800 dark:border dark:border-gray-800"
           >
             <div>
               <p class="font-medium text-gray-900 dark:text-gray-100">{{ item.name }}</p>

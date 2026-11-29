@@ -115,7 +115,7 @@ function navigateToEdit(budget) {
             tabindex="0"
             @keydown.enter.self.prevent="navigateToEdit(row)"
             @keydown.space.self.prevent="navigateToEdit(row)"
-            class="flex items-center gap-4 rounded-sm bg-white p-4 shadow-sm ring-1 ring-gray-100 transition-colors hover:bg-gray-50 dark:bg-gray-900 dark:ring-gray-800 dark:hover:bg-gray-800"
+            class="md-card md-list-row flex items-center gap-4 rounded-sm bg-white p-4 shadow-sm ring-1 ring-gray-100 transition-colors hover:bg-gray-50 dark:bg-gray-900 dark:ring-gray-800 dark:hover:bg-gray-800"
           >
             <BudgetRing :percent="row.percent" :size="52" />
 

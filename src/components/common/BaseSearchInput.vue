@@ -29,7 +29,7 @@ function clear() {
 </script>
 
 <template>
-  <div class="relative" :class="$attrs.class">
+  <div class="md-search relative" :class="$attrs.class">
     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
       <svg class="h-5 w-5 text-gray-400 dark:text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path

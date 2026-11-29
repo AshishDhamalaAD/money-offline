@@ -151,7 +151,7 @@ async function retryPhotos() {
 
 <template>
   <div
-    class="bg-white rounded-sm p-4 shadow-sm space-y-4 border border-gray-100 dark:bg-gray-900 dark:border-gray-800"
+    class="md-card bg-white rounded-sm p-4 shadow-sm space-y-4 border border-gray-100 dark:bg-gray-900 dark:border-gray-800"
   >
     <div class="space-y-4">
       <div>

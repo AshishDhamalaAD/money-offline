@@ -225,7 +225,7 @@ function quickAddTransaction() {
       <ResourceState v-else :resources="[summaryState]">
         <!-- Combined balance across every book -->
         <section
-          class="rounded-sm bg-indigo-600 p-5 text-white shadow-sm dark:bg-indigo-700"
+          class="md-balance rounded-sm bg-indigo-600 p-5 text-white shadow-sm dark:bg-indigo-700"
           aria-label="Total balance"
         >
           <p class="text-xs font-medium uppercase tracking-wider text-indigo-100">Total balance</p>
@@ -251,7 +251,7 @@ function quickAddTransaction() {
         <ResourceState v-if="budgetBook" :resources="[budgetStore, categoryStore]">
         <section
           v-if="budgetRows.length > 0"
-          class="rounded-sm bg-white p-4 shadow-sm ring-1 ring-gray-100 dark:bg-gray-900 dark:ring-gray-800"
+          class="md-card rounded-sm bg-white p-4 shadow-sm ring-1 ring-gray-100 dark:bg-gray-900 dark:ring-gray-800"
           aria-label="Budgets"
         >
           <div class="flex items-start justify-between gap-2">

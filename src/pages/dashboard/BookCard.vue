@@ -46,7 +46,7 @@ const formattedDate = computed(() => {
 <template>
   <div
     @click="openBook"
-    class="group relative overflow-hidden rounded-sm bg-white p-5 shadow-sm ring-1 ring-gray-200 transition-all hover:shadow-md active:scale-[0.98] dark:bg-gray-900 dark:ring-gray-800 dark:hover:shadow-black/30"
+    class="md-card md-book-card group relative overflow-hidden rounded-sm bg-white p-5 shadow-sm ring-1 ring-gray-200 transition-all hover:shadow-md active:scale-[0.98] dark:bg-gray-900 dark:ring-gray-800 dark:hover:shadow-black/30"
   >
     <div class="flex items-start justify-between">
       <div

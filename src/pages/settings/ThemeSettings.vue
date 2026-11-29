@@ -74,7 +74,7 @@ async function toggleCalendar() {
 
 <template>
   <div class="space-y-6">
-    <section class="bg-white dark:bg-gray-900 rounded-lg shadow p-6 space-y-4 border border-gray-100 dark:border-gray-800">
+    <section class="md-card bg-white dark:bg-gray-900 rounded-lg shadow p-6 space-y-4 border border-gray-100 dark:border-gray-800">
       <div class="space-y-1">
         <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Appearance</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400">Choose how the app looks on your device.</p>
@@ -85,10 +85,11 @@ async function toggleCalendar() {
           v-for="option in options"
           :key="option.id"
           type="button"
+          :aria-pressed="selected === option.id"
           :disabled="themeSaving"
           @click="selectTheme(option.id)"
           :class="[
-            'w-full rounded-md border p-4 text-left transition-all focus:outline-none focus:ring-2',
+            'md-theme-option w-full rounded-md border p-4 text-left transition-all focus:outline-none focus:ring-2',
             selected === option.id
               ? 'border-indigo-500 bg-indigo-50 text-indigo-900 dark:bg-indigo-900/30 dark:border-indigo-500 dark:text-indigo-100 shadow-sm'
               : 'border-gray-200 bg-white text-gray-800 hover:border-indigo-300 hover:bg-indigo-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-indigo-500 dark:hover:bg-indigo-900/30',
@@ -118,7 +119,7 @@ async function toggleCalendar() {
       <p v-if="themeError" class="text-sm text-red-600 dark:text-red-400">{{ themeError }}</p>
     </section>
 
-    <section class="bg-white dark:bg-gray-900 rounded-lg shadow p-6 space-y-5 border border-gray-100 dark:border-gray-800">
+    <section class="md-card bg-white dark:bg-gray-900 rounded-lg shadow p-6 space-y-5 border border-gray-100 dark:border-gray-800">
       <div class="space-y-1">
         <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Language &amp; region</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400">

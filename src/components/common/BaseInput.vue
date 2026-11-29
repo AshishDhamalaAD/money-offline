@@ -58,7 +58,7 @@ const resolvedInputMode = computed(() => {
 </script>
 
 <template>
-  <div class="flex min-w-0 max-w-full flex-col gap-1.5">
+  <div class="md-field flex min-w-0 max-w-full flex-col gap-1.5">
     <label v-if="label" :for="id" class="text-sm font-medium text-gray-700 dark:text-gray-200 ml-1">
       {{ label }} <span v-if="required" class="text-red-500">*</span>
     </label>
@@ -114,12 +114,12 @@ const resolvedInputMode = computed(() => {
         :aria-pressed="showPassword"
         type="button"
         @click="showPassword = !showPassword"
-        class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none dark:text-gray-300 dark:hover:text-gray-100"
+        class="md-password-action absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none dark:text-gray-300 dark:hover:text-gray-100"
       >
         <IconEyeSlash v-if="showPassword" />
         <IconEye v-else />
       </button>
     </div>
-    <span :id="`${id}-error`" v-if="error" class="text-xs text-red-500 ml-1">{{ error }}</span>
+    <span :id="`${id}-error`" v-if="error" class="md-field-error text-xs text-red-500 ml-1">{{ error }}</span>
   </div>
 </template>

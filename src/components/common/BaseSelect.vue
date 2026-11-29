@@ -20,7 +20,7 @@ defineEmits(["update:modelValue"])
 </script>
 
 <template>
-  <div class="flex flex-col gap-1.5">
+  <div class="md-field flex flex-col gap-1.5">
     <label v-if="label" :for="id" class="text-sm font-medium text-gray-700 ml-1 dark:text-gray-200">
       {{ label }}
     </label>
@@ -54,6 +54,6 @@ defineEmits(["update:modelValue"])
         </svg>
       </div>
     </div>
-    <span :id="`${id}-error`" v-if="error" class="text-xs text-red-500 ml-1">{{ error }}</span>
+    <span :id="`${id}-error`" v-if="error" class="md-field-error text-xs text-red-500 ml-1">{{ error }}</span>
   </div>
 </template>

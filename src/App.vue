@@ -22,6 +22,7 @@ const appBadge = useAppBadge()
 const reminders = useReminders()
 const backupHealth = useBackupHealth()
 const route = useRoute()
+const mobileViewport = window.matchMedia("(width < 600px)")
 let disposed = false
 const appReady = ref(false)
 const initializing = ref(false)
@@ -79,6 +80,7 @@ const onVisibilityChange = () => {
 }
 
 function reloadApp() { window.location.reload() }
+function refreshBrowserTheme() { settingsStore.applyTheme() }
 async function initializeApp() {
   if (initializing.value || appReady.value) return
   initializing.value = true
@@ -113,10 +115,14 @@ async function initializeApp() {
   syncStore.start()
   appReady.value = true
 }
-onMounted(initializeApp)
+onMounted(() => {
+  mobileViewport.addEventListener("change", refreshBrowserTheme)
+  initializeApp()
+})
 
 onUnmounted(() => {
   disposed = true
+  mobileViewport.removeEventListener("change", refreshBrowserTheme)
   for (const name of ['mousemove', 'mousedown', 'keypress', 'scroll', 'touchstart']) window.removeEventListener(name, updateActivity)
   document.removeEventListener('visibilitychange', onVisibilityChange)
   appBadge.stop()
@@ -138,7 +144,7 @@ function switchToPin() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-50 transition-colors">
+  <div class="money-app min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-50 transition-colors">
     <main v-if="settingsStore.loadError" class="mx-auto max-w-lg space-y-4 p-6">
       <h1 class="text-xl font-semibold">Unable to open Money</h1>
       <BaseError :message="settingsStore.loadError" :busy="initializing" @retry="initializeApp">

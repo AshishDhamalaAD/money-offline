@@ -81,7 +81,7 @@ function onPinVerifyCancel() {
 
 <template>
   <div
-    class="bg-white dark:bg-gray-900 rounded-lg shadow p-6 border border-gray-100 dark:border-gray-800 transition-colors"
+    class="md-card bg-white dark:bg-gray-900 rounded-lg shadow p-6 border border-gray-100 dark:border-gray-800 transition-colors"
   >
     <div class="mb-6">
       <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">Security</h2>

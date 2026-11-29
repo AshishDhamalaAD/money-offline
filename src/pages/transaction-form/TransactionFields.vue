@@ -223,8 +223,9 @@ defineExpose({ calculateTotal })
 <template>
   <div class="space-y-6">
     <!-- Type Selection -->
-    <div class="flex rounded-sm bg-gray-200 p-1 dark:bg-gray-800">
+    <div class="md-segments flex rounded-sm bg-gray-200 p-1 dark:bg-gray-800" role="group" aria-label="Transaction type">
       <button
+        type="button"
         :aria-pressed="form.type === 'in'"
         @click="form.type = 'in'"
         :class="[
@@ -237,6 +238,7 @@ defineExpose({ calculateTotal })
         Cash In (+)
       </button>
       <button
+        type="button"
         :aria-pressed="form.type === 'out'"
         @click="form.type = 'out'"
         :class="[
@@ -251,7 +253,7 @@ defineExpose({ calculateTotal })
     </div>
 
     <!-- Basic Fields -->
-    <div class="space-y-4 rounded-sm bg-white p-4 shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800">
+    <div class="md-card space-y-4 rounded-sm bg-white p-4 shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800">
       <div>
         <BaseInput
           v-model.number="form.amount"
@@ -274,7 +276,7 @@ defineExpose({ calculateTotal })
     </div>
 
     <!-- Details -->
-    <div class="space-y-4 rounded-sm bg-white p-4 shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800">
+    <div class="md-card space-y-4 rounded-sm bg-white p-4 shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800">
       <h3 class="font-medium text-gray-900 dark:text-gray-100">Details</h3>
 
       <div class="flex items-end gap-2">
@@ -329,7 +331,7 @@ defineExpose({ calculateTotal })
     </div>
 
     <!-- Products -->
-    <div class="space-y-4 rounded-sm bg-white p-4 shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800">
+    <div class="md-card space-y-4 rounded-sm bg-white p-4 shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800">
       <div class="flex items-center justify-between gap-2">
         <button
           type="button"
@@ -390,7 +392,7 @@ defineExpose({ calculateTotal })
     <!-- Discount & Charge (Cash Out Only, and only if products exist) -->
     <div
       v-if="form.type === 'out' && form.products.length > 0"
-      class="space-y-4 rounded-sm bg-white p-4 shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800"
+      class="md-card space-y-4 rounded-sm bg-white p-4 shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800"
     >
       <div class="grid grid-cols-2 gap-4">
         <BaseInput
@@ -416,7 +418,7 @@ defineExpose({ calculateTotal })
     </div>
 
     <!-- Description -->
-    <div class="rounded-sm bg-white p-4 shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800">
+    <div class="md-card rounded-sm bg-white p-4 shadow-sm dark:bg-gray-900 dark:border dark:border-gray-800">
       <BaseInput v-model="form.description" type="textarea" label="Description" placeholder="What is this for?" />
     </div>
 

@@ -176,7 +176,7 @@ function goBack() {
     <main class="p-4 space-y-6">
       <ResourceState :resources="[productStore, categoryStore]" />
       <BaseError :message="operationError" :action-label="operationAction" :busy="operationBusy" @retry="retryOperation" />
-      <div class="bg-white p-4 rounded-sm shadow-sm space-y-4 dark:bg-gray-900 dark:border dark:border-gray-800">
+      <div class="md-card bg-white p-4 rounded-sm shadow-sm space-y-4 dark:bg-gray-900 dark:border dark:border-gray-800">
         <LightGallery :images="attachments" editable @delete="removeAttachment" />
         <ImageUpload @upload="handleUpload" from="products" />
 

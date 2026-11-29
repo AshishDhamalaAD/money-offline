@@ -24,6 +24,7 @@ import { runTransactionTrashTests } from './transaction-trash.js'
 import { runRecurringSaveTests } from './recurring-save.js'
 import { runProductCalculationTests } from './product-calculations.js'
 import { runBookActivityTests } from './book-activity.js'
+import { runMobileMaterialTests } from './mobile-material.js'
 
 function check(value, message) { if (!value) throw new Error(message) }
 export async function runDataTests() {
@@ -200,5 +201,6 @@ export async function runDataTests() {
   passed.push(...await runBookActivityTests())
   passed.push(...await runAccessibilityTests())
   passed.push(...await runAccessibilityRouteTests())
+  passed.push(...await runMobileMaterialTests())
   return passed
 }

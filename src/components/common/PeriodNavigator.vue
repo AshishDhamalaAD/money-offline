@@ -72,7 +72,7 @@ function shift(step) {
 <template>
   <div class="flex flex-wrap items-center justify-between gap-2">
     <div
-      class="inline-flex items-center rounded-full bg-white p-0.5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700"
+      class="md-segments inline-flex items-center rounded-full bg-white p-0.5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700"
       role="group"
       aria-label="Browse transactions by period"
     >
@@ -111,7 +111,7 @@ function shift(step) {
         <select
           :value="anchor"
           @change="emit('update:anchor', $event.target.value)"
-          class="w-full cursor-pointer appearance-none bg-transparent py-1 pl-1 pr-5 text-center text-sm font-semibold text-gray-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-indigo-500 rounded-sm dark:text-gray-100"
+          class="md-period-picker w-full cursor-pointer appearance-none bg-transparent py-1 pl-1 pr-5 text-center text-sm font-semibold text-gray-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-indigo-500 rounded-sm dark:text-gray-100"
         >
           <option v-for="option in options" :key="option.value" :value="option.value">
             {{ option.label }}

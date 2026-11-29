@@ -180,7 +180,7 @@ function onContextMenu() {
 <template>
   <div
     data-swipe-row
-    class="relative overflow-hidden rounded-sm bg-gray-50 dark:bg-gray-950"
+    class="md-swipe-row relative overflow-hidden rounded-sm bg-gray-50 dark:bg-gray-950"
     style="touch-action: pan-y"
     @touchstart.passive="onTouchStart"
     @touchmove.passive="onTouchMove"
@@ -197,7 +197,7 @@ function onContextMenu() {
       <button
         type="button"
         :tabindex="open ? 0 : -1"
-        class="flex w-[76px] flex-col items-center justify-center gap-1 bg-sky-600 text-[11px] font-medium text-white active:bg-sky-700"
+        class="md-swipe-duplicate flex w-[76px] flex-col items-center justify-center gap-1 bg-sky-600 text-[11px] font-medium text-white active:bg-sky-700"
         @click="handleAction('duplicate')"
       >
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -217,7 +217,7 @@ function onContextMenu() {
       <button
         type="button"
         :tabindex="open ? 0 : -1"
-        class="flex w-full flex-col items-center justify-center gap-1 bg-red-600 text-[11px] font-medium text-white active:bg-red-700"
+        class="md-swipe-delete flex w-full flex-col items-center justify-center gap-1 bg-red-600 text-[11px] font-medium text-white active:bg-red-700"
         @click="handleAction('delete')"
       >
         <IconTrash class="h-5 w-5" />

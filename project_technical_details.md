@@ -199,6 +199,7 @@ To ensure consistency across the application, date logic is centralized:
 - **Theme Preference**: Stored in Dexie `settings` table (`themePreference`) with options `light`, `dark`, or `system` (default).
 - **Resolution**: `settingsStore.resolveTheme` listens to `prefers-color-scheme` when set to `system`; `applyTheme` toggles the root `dark` class and `data-theme` attribute for Tailwind and component styling.
 - **UI Surface**: Appearance tab in `Settings` hosts `ThemeSettings.vue`, allowing users to switch themes with immediate persistence and feedback.
+- **Mobile Material 3** uses root-level tokens in `material-mobile.css` below 600 CSS pixels, including for overlays mounted under `body`. `components.css` applies the tokens to app components. The service worker precaches both bundled Roboto subsets, and Chart.js reads the active color roles on theme and breakpoint changes.
 - **Language & region**: the same tab hosts a locale select (`en-IN`, `en-US`, `ne-NP`) and a PIN-style switch for Bikram Sambat dates, with a live amount/date preview. Both save immediately to the `settings` table (`locale`, `calendarSystem`).
 
 ## 13. Data Export

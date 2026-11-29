@@ -119,7 +119,7 @@ function onCancel() {
     aria-modal="true"
     aria-label="PIN entry"
     :class="[
-      'fixed inset-0 z-60 flex flex-col items-center justify-center transition-all duration-500',
+      'md-lock fixed inset-0 z-60 flex flex-col items-center justify-center transition-all duration-500',
       isUnlocking ? 'opacity-0 scale-110 pointer-events-none' : 'opacity-100 scale-100',
       'bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white',
     ]"
@@ -131,7 +131,7 @@ function onCancel() {
     </div>
 
     <div class="flex flex-col items-center space-y-8 p-6 max-w-sm w-full text-center">
-      <div class="p-4 bg-gray-100 dark:bg-gray-800 rounded-full transition-colors">
+      <div class="md-lock-icon p-4 bg-gray-100 dark:bg-gray-800 rounded-full transition-colors">
         <IconLock class="w-12 h-12 text-indigo-600 dark:text-indigo-400" />
       </div>
 
@@ -169,7 +169,7 @@ function onCancel() {
       <div v-else class="h-5"></div>
 
       <!-- Keypad -->
-      <div class="grid grid-cols-3 gap-6 w-full max-w-[280px]">
+      <div class="md-keypad grid grid-cols-3 gap-6 w-full max-w-[280px]">
         <button
           v-for="key in keypad"
           :key="key"

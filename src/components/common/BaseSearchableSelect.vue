@@ -179,13 +179,13 @@ onClickOutside(containerRef, close, {
 </script>
 
 <template>
-  <div class="flex flex-col gap-1.5" ref="containerRef">
+  <div class="md-field flex flex-col gap-1.5" ref="containerRef">
     <label :id="`${controlId}-label`" :for="controlId" v-if="label" class="text-sm font-medium text-gray-700 ml-1 dark:text-gray-200">
       {{ label }} <span v-if="required" class="text-red-500">*</span>
     </label>
 
     <div class="relative">
-      <div class="relative flex min-h-[42px] items-center gap-2 rounded-sm bg-gray-50 px-4 py-2.5 dark:bg-gray-800">
+      <div class="md-combobox relative flex min-h-[42px] items-center gap-2 rounded-sm bg-gray-50 px-4 py-2.5 dark:bg-gray-800">
         <button
           ref="triggerRef"
           :id="controlId"
@@ -210,7 +210,7 @@ onClickOutside(containerRef, close, {
             <span
               v-for="option in selectedOptions"
               :key="option.value"
-              class="inline-flex max-w-full items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-100"
+              class="md-input-chip inline-flex max-w-full items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-100"
             >
               <span class="truncate">{{ option.label }}</span>
               <button
@@ -232,7 +232,7 @@ onClickOutside(containerRef, close, {
       <!-- Dropdown -->
       <div
         v-if="isOpen"
-        class="absolute z-50 mt-1 w-full overflow-hidden rounded-md border border-gray-200 bg-white shadow-lg dark:bg-gray-900 dark:border-gray-700 dark:shadow-black/30"
+        class="md-select-menu absolute z-50 mt-1 w-full overflow-hidden rounded-md border border-gray-200 bg-white shadow-lg dark:bg-gray-900 dark:border-gray-700 dark:shadow-black/30"
       >
         <!-- Search Input -->
         <div class="p-2 border-b border-gray-100 dark:border-gray-800">
@@ -281,6 +281,6 @@ onClickOutside(containerRef, close, {
         </ul>
       </div>
     </div>
-    <span :id="`${controlId}-error`" v-if="error" class="text-xs text-red-500 ml-1">{{ error }}</span>
+    <span :id="`${controlId}-error`" v-if="error" class="md-field-error text-xs text-red-500 ml-1">{{ error }}</span>
   </div>
 </template>
