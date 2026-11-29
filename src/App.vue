@@ -4,6 +4,7 @@ import { RouterView, useRoute } from "vue-router"
 
 import { useSettingsStore } from "@/store/settingsStore"
 import { useSyncStore } from "@/store/syncStore"
+import { useFirebaseStore } from "@/store/firebaseStore"
 import { useAppBadge } from "@/composables/useAppBadge"
 import { useReminders } from "@/composables/useReminders"
 import { useBackupHealth } from "@/composables/useBackupHealth"
@@ -13,11 +14,13 @@ import PinLock from "@/components/common/PinLock.vue"
 import PwaUpdatePrompt from "@/components/common/PwaUpdatePrompt.vue"
 import RecurringDuePrompt from "@/components/common/RecurringDuePrompt.vue"
 import InstallPrompt from "@/components/common/InstallPrompt.vue"
+import FirebaseSync from "@/pages/settings/FirebaseSync.vue"
 import BottomNav from "@/components/layout/BottomNav.vue"
 import StatusBanner from "@/components/layout/StatusBanner.vue"
 
 const settingsStore = useSettingsStore()
 const syncStore = useSyncStore()
+const firebase = useFirebaseStore()
 const appBadge = useAppBadge()
 const reminders = useReminders()
 const backupHealth = useBackupHealth()
@@ -104,16 +107,26 @@ async function initializeApp() {
 
   // Home-screen badge and the optional daily reminder both track due recurring
   // entries, so they start with the app and react to live data changes.
-  appBadge.start()
-  reminders.start()
-  backupHealth.start()
-
   // Watches local writes, flushes anything still pending and keeps the retry
   // timer alive across app opens.
+  await firebase.start()
+  if (disposed) return
   syncStore.start()
   appReady.value = true
 }
 onMounted(initializeApp)
+
+watch(() => appReady.value && firebase.canOpenLedger, canOpen => {
+  if (canOpen) {
+    appBadge.start()
+    reminders.start()
+    backupHealth.start()
+  } else {
+    appBadge.stop()
+    reminders.stop()
+    backupHealth.stop()
+  }
+})
 
 onUnmounted(() => {
   disposed = true
@@ -146,17 +159,21 @@ function switchToPin() {
       </BaseError>
     </main>
     <p v-else-if="!appReady" role="status" class="p-6">Loading Money...</p>
-    <StatusBanner v-if="appReady && !isLocked" />
+    <StatusBanner v-if="appReady && firebase.canOpenLedger && !isLocked" />
 
     <template v-if="isLocked">
       <BiometricLock v-if="lockType === 'biometric'" @unlocked="onUnlocked" @use-pin="switchToPin" />
       <PinLock v-if="lockType === 'pin'" @unlocked="onUnlocked" />
     </template>
-    <RouterView v-if="appReady" />
+    <RouterView v-if="appReady && firebase.canOpenLedger" />
+    <main v-else-if="appReady && !isLocked" class="mx-auto max-w-md space-y-4 p-6">
+      <h1 class="text-xl font-semibold">Sign in to Money</h1>
+      <FirebaseSync login-only />
+    </main>
 
-    <BottomNav v-if="appReady && route.meta.tab && !isLocked" />
+    <BottomNav v-if="appReady && firebase.canOpenLedger && route.meta.tab && !isLocked" />
 
-    <RecurringDuePrompt v-if="appReady && !isLocked" />
+    <RecurringDuePrompt v-if="appReady && firebase.canOpenLedger && !isLocked" />
 
     <InstallPrompt v-if="appReady && !isLocked" />
 

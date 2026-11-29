@@ -1,1 +1,8 @@
-<!doctype html><html><head><title>Money data tests</title></head><body>Isolated browser tests</body></html>
+<!doctype html><html><head><title>Money data tests</title></head><body>Isolated browser tests
+<script type="module">
+  if (new URLSearchParams(location.search).has('firebase-peer')) {
+    const { installFirebasePeer } = await import('./firebase-sync.js')
+    installFirebasePeer()
+  }
+</script>
+</body></html>

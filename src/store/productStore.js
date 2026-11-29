@@ -3,7 +3,7 @@ import { useLiveResource } from '@/composables/useLiveResource'
 
 import { formatDateTimeForDB, roundAmount } from '@/utils/dateUtils'
 import { db } from '@/db/dexie'
-import { recordDeletions } from '@/db/sync/dirty'
+import { addRow, updateRow, deleteRows, ledgerWrite } from '@/db/firebase/local'
 import { resolveAttachmentRefs, discardUnusedUploads } from '@/services/uploadQueue'
 
 export const useProductStore = defineStore('product', () => {
@@ -21,25 +21,22 @@ export const useProductStore = defineStore('product', () => {
     async function addProduct(name, rate, description, quantityType, bookId, categoryId, attachments = []) {
         const resolvedAttachments = await resolveAttachmentRefs(attachments)
 
-        const productId = await db.products.add({
-            name,
-            rate: roundAmount(rate),
-            description,
-            quantity_type: quantityType,
-            book_id: bookId,
-            category_id: categoryId,
-            attachments: resolvedAttachments,
-            created_at: formatDateTimeForDB(),
-            updated_at: formatDateTimeForDB(),
-            sync_status: 'pending'
-        })
-
-        addProductRate({
-            product_id: productId,
-            rate: roundAmount(rate),
-        })
-
-        return productId;
+        return ledgerWrite(async () => {
+            const productId = await addRow('products', {
+                name,
+                rate: roundAmount(rate),
+                description,
+                quantity_type: quantityType,
+                book_id: bookId,
+                category_id: categoryId,
+                attachments: resolvedAttachments,
+                created_at: formatDateTimeForDB(),
+                updated_at: formatDateTimeForDB(),
+                sync_status: 'pending'
+            })
+            await addProductRate({ product_id: productId, rate: roundAmount(rate) })
+            return productId
+        }, { atomic: true })
     }
 
     async function updateProduct(id, updates) {
@@ -49,29 +46,26 @@ export const useProductStore = defineStore('product', () => {
             updatedData.attachments = await resolveAttachmentRefs(updatedData.attachments)
         }
 
-        // Fetch current product to check for rate change
-        const currentProduct = await db.products.get(id)
-
         if (updatedData.rate !== undefined) {
             updatedData.rate = roundAmount(updatedData.rate)
         }
 
-        const result = await db.products.update(id, {
-            ...updatedData,
-            updated_at: formatDateTimeForDB(),
-            sync_status: 'pending'
-        })
+        let currentProduct
+        const result = await ledgerWrite(async () => {
+            currentProduct = await db.products.get(id)
+            const changed = await updateRow('products', id, {
+                ...updatedData,
+                updated_at: formatDateTimeForDB(),
+                sync_status: 'pending'
+            })
+            if (changed && updatedData.rate !== undefined && String(currentProduct.rate) !== String(updatedData.rate)) {
+                await addProductRate({ product_id: id, rate: updatedData.rate })
+            }
+            return changed
+        }, { atomic: true })
 
         if (Array.isArray(updatedData.attachments)) {
             await discardUnusedUploads((currentProduct?.attachments || []).filter(ref => !updatedData.attachments.includes(ref)))
-        }
-
-        // Check if rate changed and add to history
-        if (updatedData.rate !== undefined && currentProduct && String(currentProduct.rate) !== String(updatedData.rate)) {
-            addProductRate({
-                product_id: id,
-                rate: updatedData.rate,
-            })
         }
 
         return result
@@ -93,20 +87,14 @@ export const useProductStore = defineStore('product', () => {
             throw new Error(`Cannot delete product. It is being used in ${usageCount} transaction(s).`)
         }
 
-        const productRates = await db.product_rates
-            .where('product_id')
-            .equals(id)
-            .toArray()
-
-        for (const productRate of productRates) {
-            await deleteProductRate(productRate.id)
-        }
-
-        const product = await db.products.get(id)
-        await recordDeletions('products', id)
-        const result = await db.products.delete(id)
+        const product = await ledgerWrite(async () => {
+            const row = await db.products.get(id)
+            const rates = await db.product_rates.where('product_id').equals(id).primaryKeys()
+            await deleteRows('product_rates', rates)
+            await deleteRows('products', [id])
+            return row
+        })
         await discardUnusedUploads(product?.attachments || [])
-        return result
     }
 
     // Product Rates
@@ -119,7 +107,7 @@ export const useProductStore = defineStore('product', () => {
     }
 
     async function addProductRate(rateData) {
-        return await db.product_rates.add({
+        return await addRow('product_rates', {
             ...rateData,
             rate: roundAmount(rateData.rate),
             created_at: formatDateTimeForDB(),
@@ -133,7 +121,7 @@ export const useProductStore = defineStore('product', () => {
         if (updatedData.rate !== undefined) {
             updatedData.rate = roundAmount(updatedData.rate)
         }
-        return await db.product_rates.update(id, {
+        return await updateRow('product_rates', id, {
             ...updatedData,
             updated_at: formatDateTimeForDB(),
             sync_status: 'pending'
@@ -141,8 +129,7 @@ export const useProductStore = defineStore('product', () => {
     }
 
     async function deleteProductRate(id) {
-        await recordDeletions('product_rates', id)
-        return await db.product_rates.delete(id)
+        return deleteRows('product_rates', [id])
     }
 
     return {

@@ -4,6 +4,27 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
+async function firebaseFixture() {
+  const projectId = 'demo-money-sync'
+  const emulator = { host: '127.0.0.1', authPort: 9099, firestorePort: 8080 }
+  const origin = `http://${emulator.host}:${emulator.authPort}`
+  const owner = { email: `money-${crypto.randomUUID()}@example.com`, password: crypto.randomUUID() }
+  const stranger = { email: `stranger-${crypto.randomUUID()}@example.com`, password: crypto.randomUUID() }
+  for (const user of [owner, stranger]) {
+    const response = await fetch(`${origin}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=emulator`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...user, returnSecureToken: true }),
+    })
+    if (!response.ok) throw new Error(`Could not create a fixture in the Auth emulator (${response.status}).`)
+    user.uid = (await response.json()).localId
+  }
+  const rules = (await readFile('firestore.rules', 'utf8')).replace('OWNER_UID', owner.uid)
+  const response = await fetch(`http://${emulator.host}:${emulator.firestorePort}/emulator/v1/projects/${projectId}:securityRules`, {
+    method: 'PUT', body: JSON.stringify({ rules: { files: [{ content: rules }] } }),
+  })
+  if (!response.ok) throw new Error(`Could not load the Firestore rules in the emulator: ${await response.text()}`)
+  return { emulator, owner, stranger, config: { projectId, apiKey: 'money-test-key', authDomain: `${projectId}.firebaseapp.com`, appId: '1:123456:web:abc123' } }
+}
+
 // Uses a fresh Chrome profile and an isolated Vite origin; never opens user data.
 const profile = await mkdtemp(join(tmpdir(), 'money-tests-'))
 const candidates = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'].filter(Boolean)
@@ -85,6 +106,12 @@ try {
   const result = await send('Runtime.evaluate', { expression: "import('/tests/data-flows.js').then(module => module.runDataTests())", awaitPromise: true, returnByValue: true })
   if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text)
   for (const name of result.result.value) console.log(`PASS ${name}`)
+  if (process.env.MONEY_FIREBASE_EMULATOR_TEST === '1') {
+    const fixture = await firebaseFixture()
+    const firebase = await send('Runtime.evaluate', { expression: `import('/tests/firebase-sync.js').then(module => module.runFirebaseTests(${JSON.stringify(fixture)}))`, awaitPromise: true, returnByValue: true })
+    if (firebase.exceptionDetails) throw new Error(firebase.exceptionDetails.exception?.description || firebase.exceptionDetails.text)
+    for (const name of firebase.result.value) console.log(`PASS ${name}`)
+  }
 } finally {
   socket?.close()
   chrome?.kill()

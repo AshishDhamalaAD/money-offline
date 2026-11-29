@@ -6,6 +6,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+    optimizeDeps: {
+        include: ['firebase/app', 'firebase/auth', 'firebase/firestore']
+    },
     resolve: {
         alias: {
             '@': fileURLToPath(new URL('./src', import.meta.url)) // Alias for src folder

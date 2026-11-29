@@ -3,7 +3,7 @@ import { useLiveResource } from '@/composables/useLiveResource'
 
 import { formatDateTimeForDB } from '@/utils/dateUtils'
 import { db } from '@/db/dexie'
-import { recordDeletions } from '@/db/sync/dirty'
+import { addRow, updateRow, deleteRows, ledgerWrite } from '@/db/firebase/local'
 
 export const useBudgetStore = defineStore('budget', () => {
     const resource = useLiveResource([], 'Could not load budgets.')
@@ -27,24 +27,24 @@ export const useBudgetStore = defineStore('budget', () => {
 
     // One budget per category per book: saving again replaces the amount.
     async function addBudget(categoryId, amount, bookId) {
-        const existing = await findBudget(bookId, categoryId)
+        return ledgerWrite(async () => {
+            const existing = await findBudget(bookId, categoryId)
 
-        if (existing) {
-            return await updateBudget(existing.id, { amount })
-        }
+            if (existing) return updateBudget(existing.id, { amount })
 
-        return await db.budgets.add({
-            book_id: bookId,
-            category_id: categoryId,
-            amount,
-            created_at: formatDateTimeForDB(),
-            updated_at: formatDateTimeForDB(),
-            sync_status: 'pending'
+            return addRow('budgets', {
+                book_id: bookId,
+                category_id: categoryId,
+                amount,
+                created_at: formatDateTimeForDB(),
+                updated_at: formatDateTimeForDB(),
+                sync_status: 'pending'
+            })
         })
     }
 
     async function updateBudget(id, updates) {
-        return await db.budgets.update(id, {
+        return await updateRow('budgets', id, {
             ...updates,
             updated_at: formatDateTimeForDB(),
             sync_status: 'pending'
@@ -52,8 +52,7 @@ export const useBudgetStore = defineStore('budget', () => {
     }
 
     async function deleteBudget(id) {
-        await recordDeletions('budgets', id)
-        return await db.budgets.delete(id)
+        return deleteRows('budgets', [id])
     }
 
     return {

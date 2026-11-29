@@ -3,7 +3,7 @@ import { computed, ref, watch, onMounted, onUnmounted } from "vue"
 
 import { useDialog } from "@/composables/useDialog"
 
-import { useSettingsStore } from "@/store/settingsStore"
+import { attachmentUrl } from "@/utils/imageUtils"
 import IconChevronLeft from "@/assets/icons/IconChevronLeft.vue"
 import IconChevronRight from "@/assets/icons/IconChevronRight.vue"
 import IconX from "@/assets/icons/IconX.vue"
@@ -25,10 +25,9 @@ const props = defineProps({
 
 const emit = defineEmits(["update:modelValue"])
 
-const settingsStore = useSettingsStore()
 const index = ref(0)
 
-const urls = computed(() => props.images.map((path) => `${settingsStore.apiEndpoint}/storage/${path}`))
+const urls = computed(() => props.images.map(attachmentUrl))
 
 const currentUrl = computed(() => urls.value[index.value] || "")
 

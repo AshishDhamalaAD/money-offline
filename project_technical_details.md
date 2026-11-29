@@ -88,7 +88,18 @@ State is managed using Pinia stores with the Composition API pattern. Stores typ
 
 ## 6. Data Synchronization
 
-The engine lives in `src/db/sync/` and is driven by `src/store/syncStore.js`.
+### Firebase
+
+- The connection and migration UI lives in Settings > Sync. Firebase Auth persists the owner session, while Dexie stores the public Web App configuration, verified project and UID binding, installation allocation, and migration progress. Publishing the owner-scoped [Firestore rules template](firestore.rules) enables access.
+- Dexie schema version 17 adds `firebase_state`, `firebase_records`, `firebase_outbox`, and `firebase_conflicts`. Ledger writes and outbox entries share a Dexie transaction. Connected devices allocate safe-integer IDs from distinct Firestore-assigned ranges, including while offline.
+- The migration uploads all nine ledger tables in resumable batches and verifies counts and hashes from the server before other devices can join. Money retries work when the app is open. The on-device outbox keeps edits across reloads and sign-out.
+- Firestore stores versioned records, operation acknowledgements, and tombstones per owner. One confirmed records listener applies changes to Dexie. Revision mismatches retain both versions for review. Related writes share Firestore transactions, and book deletions use resumable descendant batches.
+- After activation, Firebase owns ledger sync and the legacy endpoint continues to upload photos. Firestore stores absolute image links. API credentials, queued image files, Trash, and device settings stay local.
+- Run the integration suite with Firebase CLI and the Local Emulator Suite using `firebase emulators:exec --project demo-money-sync --only auth,firestore "npm run test:firebase"`. The runner creates fixture accounts in the Authentication emulator and loads the production rules template with the fixture owner UID. [Firebase setup and migration](specs/firebase-migration.md)
+
+### Legacy server
+
+The legacy engine lives in `src/db/sync/` and is driven by `src/store/syncStore.js`.
 
 - **Sync style**: Settings offers a switch between the original **full backup upload** and **incremental sync**. Full backup is the default, so a server that only implements `POST ${apiEndpoint}/sync-app-data` is never probed for the newer endpoints. Incremental is opt-in once the backend implements the changes endpoints described below. The choice is stored as `syncMode` in the `settings` table.
 - **Trigger**: Writes to any synced table are picked up by Dexie hooks, which schedule a debounced sync (2.5 s). A sync also runs on app start when something is pending or the last sync is older than 15 minutes, when connectivity returns, when the app becomes visible again, on pull-to-refresh, from the Settings button, and when the service worker asks for one.

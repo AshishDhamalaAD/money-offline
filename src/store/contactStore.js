@@ -3,7 +3,7 @@ import { useLiveResource } from '@/composables/useLiveResource'
 
 import { formatDateTimeForDB } from '@/utils/dateUtils'
 import { db } from '@/db/dexie'
-import { recordDeletions } from '@/db/sync/dirty'
+import { addRow, updateRow, deleteRows } from '@/db/firebase/local'
 
 export const useContactStore = defineStore('contact', () => {
     const resource = useLiveResource([], 'Could not load contacts.')
@@ -12,7 +12,7 @@ export const useContactStore = defineStore('contact', () => {
     resource.start(() => db.contacts.toArray())
 
     async function addContact(name, phone) {
-        return await db.contacts.add({
+        return await addRow('contacts', {
             name,
             phone,
             created_at: formatDateTimeForDB(),
@@ -22,7 +22,7 @@ export const useContactStore = defineStore('contact', () => {
     }
 
     async function updateContact(id, updates) {
-        return await db.contacts.update(id, {
+        return await updateRow('contacts', id, {
             ...updates,
             updated_at: formatDateTimeForDB(),
             sync_status: 'pending'
@@ -40,8 +40,7 @@ export const useContactStore = defineStore('contact', () => {
             throw new Error(`Cannot delete contact. It is being used in ${usageCount} transaction(s).`)
         }
 
-        await recordDeletions('contacts', id)
-        return await db.contacts.delete(id)
+        return deleteRows('contacts', [id])
     }
 
     return {

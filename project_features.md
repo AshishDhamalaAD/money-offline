@@ -45,6 +45,7 @@ Extensive configuration options to tailor the application to user needs.
 - **Payment Modes**: Define and manage available payment methods (`/book/:bookId/settings/payment-modes`).
 - **Theme Settings**: Appearance tab with Light / Dark / System options that persist per device.
 - **Database Reset**: Option to completely wipe the local database and start fresh.
+- **Firebase Sync**: Settings > Sync connects Money to a private Cloud Firestore ledger using Web App settings entered on the device. Migrate the primary device, then use the same Firebase account on additional devices. Offline edits sync automatically on reconnect, and concurrent edits appear for review. Receipt and product photos continue using the existing photo host. [Firebase setup and migration](specs/firebase-migration.md)
 
 ## 5. Security
 

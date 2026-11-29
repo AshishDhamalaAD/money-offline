@@ -8,6 +8,7 @@ import DatabaseBackup from "@/pages/settings/DatabaseBackup.vue"
 import StorageHealth from "@/pages/settings/StorageHealth.vue"
 import ExportData from "@/pages/settings/ExportData.vue"
 import ServerSync from "@/pages/settings/ServerSync.vue"
+import FirebaseSync from "@/pages/settings/FirebaseSync.vue"
 import ContactsManager from "@/pages/settings/ContactsManager.vue"
 import ResetDatabase from "@/pages/settings/ResetDatabase.vue"
 import SecuritySettings from "@/pages/settings/SecuritySettings.vue"
@@ -24,6 +25,7 @@ const tabs = [
   { id: "app", label: "App" },
   { id: "security", label: "Security" },
   { id: "data", label: "Import / Export" },
+  { id: "sync", label: "Sync" },
   { id: "reset", label: "Reset Database" },
 ]
 const tabIds = tabs.map((tab) => tab.id)
@@ -93,6 +95,11 @@ watch(
 
         <StorageHealth />
 
+        <RouterLink :to="{ query: { ...route.query, tab: 'sync' } }" class="text-sm font-medium underline">Sync settings</RouterLink>
+      </div>
+
+      <div v-if="activeTab === 'sync'" class="space-y-6">
+        <FirebaseSync />
         <ServerSync />
       </div>
 

@@ -2,6 +2,8 @@
 import { ref } from "vue"
 
 import { db } from "@/db/dexie"
+import { runLocalRecovery } from '@/db/firebase/local'
+import { useFirebaseStore } from '@/store/firebaseStore'
 import BaseError from "@/components/common/BaseError.vue"
 import BaseButton from "@/components/common/BaseButton.vue"
 import Modal from "@/components/common/BaseModal.vue"
@@ -9,13 +11,27 @@ import Modal from "@/components/common/BaseModal.vue"
 const showResetModal = ref(false)
 const resetting = ref(false)
 const resetError = ref('')
+const firebase = useFirebaseStore()
 
 async function resetDatabase() {
   if (resetting.value) return
   resetting.value = true
   resetError.value = ''
   try {
-    await db.delete()
+    let resettingLocalData = false
+    try {
+      await runLocalRecovery('reset', async () => {
+        resettingLocalData = true
+        await db.delete()
+      })
+    } catch (error) {
+      if (!resettingLocalData) {
+        resetError.value = error.message
+        resetting.value = false
+        return
+      }
+      throw error
+    }
     window.location.reload()
   } catch (e) {
     console.error("Failed to reset database:", e)
@@ -33,7 +49,7 @@ async function resetDatabase() {
         <div>
           <h3 class="font-medium text-red-800 dark:text-red-100">Reset Database</h3>
           <p class="text-sm text-red-600 mt-1 dark:text-red-200">
-            This will permanently delete all your data. This action cannot be undone.
+            {{ firebase.binding ? 'Clear local records and settings on this device. Reconnect to download your Firebase ledger again.' : 'This will permanently delete all your data. This action cannot be undone.' }}
           </p>
         </div>
         <BaseButton variant="danger" class="mt-4" @click="showResetModal = true"> Reset Database </BaseButton>
@@ -45,8 +61,7 @@ async function resetDatabase() {
       <div class="space-y-4">
         <BaseError :message="resetError" :busy="resetting" @retry="resetDatabase" />
         <p class="text-gray-600 dark:text-gray-300">
-          Are you sure you want to reset the database? This will wipe all your data including books, transactions,
-          contacts, and settings.
+          {{ firebase.binding ? "Clear this device's local ledger, settings, and Trash?" : 'Are you sure you want to reset the database? This will wipe all your data including books, transactions, contacts, and settings.' }}
         </p>
 
         <div class="bg-red-50 border border-red-200 rounded-lg p-3 dark:bg-red-900/30 dark:border-red-800">

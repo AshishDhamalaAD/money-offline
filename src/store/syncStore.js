@@ -3,6 +3,8 @@ import { ref } from 'vue'
 import { defineStore } from 'pinia'
 
 import { db } from '@/db/dexie'
+import { readBinding, readMigration } from '@/db/firebase/local'
+import { useFirebaseStore } from '@/store/firebaseStore'
 import { runSync } from '@/db/sync/engine'
 import { countPendingChanges } from '@/db/sync/dirty'
 import { BACKGROUND_SYNC_TAG } from '@/db/sync/protocol'
@@ -28,6 +30,7 @@ const CHANGE_DEBOUNCE_MS = 2500
 const STALE_SYNC_MS = 15 * 60 * 1000
 
 export const useSyncStore = defineStore('sync', () => {
+    const firebase = useFirebaseStore()
     const isSyncing = ref(false)
     const lastSyncTime = ref(null)
     const error = ref(null)
@@ -55,7 +58,7 @@ export const useSyncStore = defineStore('sync', () => {
 
     async function refreshPending() {
         try {
-            pendingChanges.value = await countPendingChanges()
+            pendingChanges.value = (await readBinding()) ? await db.firebase_outbox.count() : await countPendingChanges()
         } catch (e) {
             console.error('Failed to count pending changes', e)
         }
@@ -127,6 +130,8 @@ export const useSyncStore = defineStore('sync', () => {
     // config check first would let both runs proceed and upload the same rows
     // twice.
     function triggerSync({ reason = 'manual' } = {}) {
+        if (firebase.mode === 'firebase') return firebase.sync(reason === 'manual')
+        if (firebase.mode === 'migration') return Promise.resolve({ success: false, message: 'Resume the Firebase migration in Settings.' })
         if (inFlight) return inFlight
 
         inFlight = (async () => {
@@ -223,8 +228,9 @@ export const useSyncStore = defineStore('sync', () => {
     // Settings → Sync "Retry now": failed photos become queued again, then the
     // queue is drained immediately.
     async function retryUploads() {
+        if (firebase.binding && !firebase.canOpenLedger) return { failed: 0, uploaded: 0 }
         await resetFailedUploads()
-        const result = await processQueue()
+        const result = await processQueue({ migration: firebase.mode === 'migration' })
         await refreshPending()
 
         if (result.uploaded > 0 && pendingChanges.value > 0) {
@@ -237,6 +243,10 @@ export const useSyncStore = defineStore('sync', () => {
     // Called for every local write: keeps the pending badge honest and lets a
     // quiet period settle before uploading.
     function scheduleSync() {
+        if (firebase.mode === 'firebase') {
+            firebase.schedule()
+            return
+        }
         if (debounceTimer) clearTimeout(debounceTimer)
         debounceTimer = setTimeout(async () => {
             debounceTimer = null
@@ -247,6 +257,11 @@ export const useSyncStore = defineStore('sync', () => {
 
     async function handleOnline() {
         online.value = true
+        if (firebase.mode === 'firebase') {
+            await firebase.sync(true)
+            return
+        }
+        if (firebase.mode === 'migration') return
         await resetBackoff()
         // Sending the photos first also rewrites the records that reference
         // them, which is what makes the following sync safe.
@@ -264,6 +279,10 @@ export const useSyncStore = defineStore('sync', () => {
     async function handleVisibilityChange() {
         if (document.visibilityState !== 'visible') return
         if (!online.value) return
+        if (firebase.mode === 'firebase') {
+            firebase.schedule()
+            return
+        }
 
         await refreshPending()
 
@@ -278,6 +297,8 @@ export const useSyncStore = defineStore('sync', () => {
     async function start() {
         if (started) return
         started = true
+        await firebase.start()
+        if (!started) return
 
         installChangeTracking()
         unsubscribeChanges = onLocalChange(scheduleSync)
@@ -296,6 +317,8 @@ export const useSyncStore = defineStore('sync', () => {
         retryAt.value = state.nextRetryAt || 0
 
         await refreshPending()
+
+        if ((await readBinding()) || (await readMigration())) return
 
         if (online.value && uploadQueueState.value.queued > 0 && await hasSyncConfig()) {
             // A photo queued in a previous session should still go out, even if
@@ -342,6 +365,7 @@ export const useSyncStore = defineStore('sync', () => {
         clearRetryTimer()
         if (debounceTimer) clearTimeout(debounceTimer)
         debounceTimer = null
+        firebase.stop()
     }
 
     return {

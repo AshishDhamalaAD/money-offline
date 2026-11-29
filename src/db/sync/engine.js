@@ -4,6 +4,7 @@ import { countLocalAttachmentRefs } from '@/services/uploadQueue'
 import { gzip } from 'pako'
 
 import { db } from '@/db/dexie'
+import { readBinding, readMigration } from '@/db/firebase/local'
 import { SYNC_APP_DATA_API_URL, SYNC_CHANGES_API_URL } from '@/constants/routes'
 import { useDatabaseExport } from '@/composables/useDatabaseExport'
 import {
@@ -238,6 +239,7 @@ export function runSync() {
 
 async function runSyncLocked() {
     try {
+        if ((await readBinding()) || (await readMigration())) return { success: false, retryable: false, message: 'Legacy ledger sync is paused for Firebase.' }
         if (await countLocalAttachmentRefs()) return { success: false, retryable: true, message: 'Waiting for photos to upload' }
         const config = await readConfig()
 

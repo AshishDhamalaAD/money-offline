@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from "vue"
 import { storeToRefs } from "pinia"
 
 import { useSyncStore } from "@/store/syncStore"
+import { useFirebaseStore } from "@/store/firebaseStore"
 import { useSettingsStore } from "@/store/settingsStore"
 import { formatDateTime } from "@/utils/dateUtils"
 import BaseButton from "@/components/common/BaseButton.vue"
@@ -10,6 +11,7 @@ import BaseInput from "@/components/common/BaseInput.vue"
 import Toast from "@/components/common/BaseToast.vue"
 
 const syncStore = useSyncStore()
+const firebase = useFirebaseStore()
 const { isSyncing, pendingChanges, lastSyncTime, error, protocol, retryAt, online, backgroundSyncSupported, uploadQueueState } =
   storeToRefs(syncStore)
 const settingsStore = useSettingsStore()
@@ -155,12 +157,12 @@ async function retryPhotos() {
   >
     <div class="space-y-4">
       <div>
-        <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-100">Server Sync</h2>
-        <p class="text-sm text-gray-500 dark:text-gray-400">Sync your data with a remote server</p>
+        <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-100">{{ firebase.mode === 'legacy' ? 'Server Sync' : 'Existing photo host' }}</h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ firebase.mode === 'legacy' ? 'Sync your data with a remote server' : 'Upload receipts and product photos through your existing server.' }}</p>
       </div>
 
       <!-- Status -->
-      <div class="rounded-sm bg-gray-50 p-3 ring-1 ring-gray-200 dark:bg-gray-950 dark:ring-gray-800">
+      <div v-if="firebase.mode === 'legacy'" class="rounded-sm bg-gray-50 p-3 ring-1 ring-gray-200 dark:bg-gray-950 dark:ring-gray-800">
         <div class="flex items-center justify-between gap-2">
           <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ protocolLabel }}</span>
           <span
@@ -229,7 +231,7 @@ async function retryPhotos() {
       </div>
 
       <!-- Sync style -->
-      <div class="flex items-center justify-between gap-4 border-t border-gray-100 pt-4 dark:border-gray-800">
+      <div v-if="firebase.mode === 'legacy'" class="flex items-center justify-between gap-4 border-t border-gray-100 pt-4 dark:border-gray-800">
         <div class="space-y-1">
           <h3 class="text-base font-medium text-gray-900 dark:text-gray-100">Incremental sync</h3>
           <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -268,10 +270,11 @@ async function retryPhotos() {
 
       <div class="flex gap-3">
         <BaseButton @click="saveSettings" variant="secondary" size="sm"> Save Settings </BaseButton>
-        <BaseButton @click="syncToServer" :disabled="isSyncing" size="sm" :loading="isSyncing">
+        <BaseButton v-if="firebase.mode === 'legacy'" @click="syncToServer" :disabled="isSyncing" size="sm" :loading="isSyncing">
           <span v-if="isSyncing">Syncing...</span>
           <span v-else>Sync Now</span>
         </BaseButton>
+        <BaseButton v-else-if="uploadQueueState.failed || uploadQueueState.queued" :disabled="!online || uploadQueueState.uploading" variant="secondary" size="sm" @click="retryPhotos">Retry photo uploads</BaseButton>
       </div>
     </div>
 

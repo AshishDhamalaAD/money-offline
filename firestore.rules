@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid && uid == 'OWNER_UID';
+    }
+
+    function safeId(value) {
+      return value is int && value > 0 && value <= 9007199254740991;
+    }
+
+    function tables() {
+      return ['books', 'transactions', 'categories', 'contacts', 'payment_modes', 'products',
+        'product_rates', 'recurring_transactions', 'budgets'];
+    }
+
+    function isUuid(value) {
+      return value is string && value.matches('[0-9a-f-]{36}');
+    }
+
+    function validRecord(key, data) {
+      return data.keys().hasAll(['schemaVersion', 'table', 'id', 'bookId', 'revision', 'operationId', 'updatedAt', 'deleted'])
+        && data.keys().hasOnly(['schemaVersion', 'table', 'id', 'bookId', 'revision', 'operationId', 'updatedAt', 'deleted', 'payload', 'cascadePending'])
+        && data.schemaVersion == 1 && data.table in tables() && safeId(data.id)
+        && key == data.table + '~' + string(data.id)
+        && (data.bookId == null || safeId(data.bookId))
+        && (data.table != 'books' || data.bookId == null)
+        && safeId(data.revision) && isUuid(data.operationId) && data.updatedAt == request.time
+        && data.deleted is bool
+        && (data.deleted
+          ? !('payload' in data) && (data.table == 'books' ? data.cascadePending is bool : !('cascadePending' in data))
+          : data.payload is map && !data.payload.keys().hasAny(['id', 'sync_status']) && !('cascadePending' in data));
+    }
+
+    function validLedger(data) {
+      return data.keys().hasOnly(['status', 'importId', 'manifest', 'copied', 'total', 'nextId'])
+        && data.status in ['importing', 'ready'] && isUuid(data.importId)
+        && data.manifest is map && data.manifest.keys().hasAll(tables()) && data.manifest.keys().hasOnly(tables())
+        && data.total is int && data.copied is int && data.copied >= 0 && data.copied <= data.total
+        && safeId(data.nextId) && (data.status != 'ready' || data.copied == data.total);
+    }
+
+    function ledgerPath(uid) {
+      return /databases/$(database)/documents/users/$(uid)/sync/ledger;
+    }
+
+    match /users/{uid}/sync/ledger {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && validLedger(request.resource.data)
+        && request.resource.data.status == 'importing' && request.resource.data.copied == 0;
+      allow update: if owner(uid) && validLedger(request.resource.data)
+        && (resource.data.status == 'importing'
+          ? request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'copied'])
+            && request.resource.data.copied >= resource.data.copied
+          : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nextId'])
+            && request.resource.data.nextId == resource.data.nextId + 1000000);
+    }
+
+    match /users/{uid}/records/{key} {
+      allow get, list: if owner(uid);
+      allow create: if owner(uid) && validRecord(key, request.resource.data) && request.resource.data.revision == 1
+        && (get(ledgerPath(uid)).data.status == 'ready'
+          || (get(ledgerPath(uid)).data.status == 'importing'
+            && request.resource.data.operationId == get(ledgerPath(uid)).data.importId && !request.resource.data.deleted));
+      allow update: if owner(uid) && validRecord(key, request.resource.data) && get(ledgerPath(uid)).data.status == 'ready'
+        && request.resource.data.revision == resource.data.revision + 1
+        && (!resource.data.deleted || resource.data.table != 'books' || request.resource.data.deleted);
+    }
+
+    match /users/{uid}/devices/{id} {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && isUuid(id) && request.resource.data.keys().hasOnly(['start', 'end'])
+        && get(ledgerPath(uid)).data.status == 'ready'
+        && request.resource.data.start == get(ledgerPath(uid)).data.nextId
+        && request.resource.data.end == getAfter(ledgerPath(uid)).data.nextId
+        && request.resource.data.end == request.resource.data.start + 1000000;
+    }
+
+    match /users/{uid}/operations/{id} {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && isUuid(id) && get(ledgerPath(uid)).data.status == 'ready'
+        && request.resource.data.keys().hasOnly(['committedAt']) && request.resource.data.committedAt == request.time;
+    }
+
+    match /users/{uid}/budgetKeys/{key} {
+      allow get: if owner(uid);
+      allow create, update: if owner(uid) && key.matches('[0-9]+~[0-9]+') && exists(ledgerPath(uid))
+        && request.resource.data.keys().hasOnly(['recordId'])
+        && (request.resource.data.recordId == null || safeId(request.resource.data.recordId));
+    }
+  }
+}

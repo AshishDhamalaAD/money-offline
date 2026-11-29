@@ -3,7 +3,7 @@ import { useLiveResource } from '@/composables/useLiveResource'
 
 import { formatDateTimeForDB } from '@/utils/dateUtils'
 import { db } from '@/db/dexie'
-import { recordDeletions } from '@/db/sync/dirty'
+import { addRow, updateRow, deleteRows } from '@/db/firebase/local'
 
 export const usePaymentModeStore = defineStore('paymentMode', () => {
     const resource = useLiveResource([], 'Could not load payment methods.')
@@ -18,7 +18,7 @@ export const usePaymentModeStore = defineStore('paymentMode', () => {
     }
 
     async function addPaymentMode(name, description, bookId) {
-        return await db.payment_modes.add({
+        return await addRow('payment_modes', {
             name,
             description,
             book_id: bookId,
@@ -39,12 +39,11 @@ export const usePaymentModeStore = defineStore('paymentMode', () => {
             throw new Error(`Cannot delete payment mode. It is being used in ${usageCount} transaction(s).`)
         }
 
-        await recordDeletions('payment_modes', id)
-        return await db.payment_modes.delete(id)
+        return deleteRows('payment_modes', [id])
     }
 
     async function updatePaymentMode(id, updates) {
-        return await db.payment_modes.update(id, {
+        return await updateRow('payment_modes', id, {
             ...updates,
             updated_at: formatDateTimeForDB(),
             sync_status: 'pending'

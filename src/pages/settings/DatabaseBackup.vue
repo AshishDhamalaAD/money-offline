@@ -2,6 +2,9 @@
 import { computed, ref, nextTick } from "vue"
 
 import { db } from "@/db/dexie"
+import { runLocalRecovery } from '@/db/firebase/local'
+import { SYNC_TABLES } from '@/db/sync/protocol'
+import { useFirebaseStore } from '@/store/firebaseStore'
 import { useDatabaseExport } from "@/composables/useDatabaseExport"
 import { useBackupHealth } from "@/composables/useBackupHealth"
 import { useSettingsStore } from "@/store/settingsStore"
@@ -34,6 +37,7 @@ async function changeReminder(event) {
 
 // Export/Import state
 const isExporting = ref(false)
+const firebase = useFirebaseStore()
 const isImporting = ref(false)
 const exportProgress = ref(0)
 const importProgress = ref(0)
@@ -87,6 +91,7 @@ async function exportDatabase() {
 }
 
 function openImportDialog() {
+  if (firebase.binding || firebase.migration) return
   importComplete.value = false
   importError.value = ""
   selectedFile.value = null
@@ -123,6 +128,7 @@ async function startImport() {
   importError.value = ""
 
   let replacementStarted = false
+  let recoveryError = ''
   try {
     const text = await selectedFile.value.text()
     const importData = JSON.parse(text)
@@ -132,28 +138,23 @@ async function startImport() {
       throw new Error("Invalid backup file format")
     }
 
-    const tables = Object.keys(importData.data)
-    const totalTables = tables.length
+    const tables = Object.keys(importData.data).filter(table => SYNC_TABLES.includes(table))
+    if (!tables.length || tables.some(table => !Array.isArray(importData.data[table]))) throw new Error('Invalid backup tables')
 
-    // Clear existing data and import
-    for (let i = 0; i < tables.length; i++) {
-      const tableName = tables[i]
-      importProgress.value = Math.round(((i + 1) / totalTables) * 100)
-
-      if (db[tableName]) {
-        // Clear existing data
-        replacementStarted = true
-        await db[tableName].clear()
-
-        // Import new data
-        const records = importData.data[tableName]
-        if (records && records.length > 0) {
-          await db[tableName].bulkAdd(records)
+    try {
+      await runLocalRecovery('import', async () => {
+        for (let i = 0; i < tables.length; i++) {
+          const table = tables[i]
+          importProgress.value = Math.round(((i + 1) / tables.length) * 100)
+          replacementStarted = true
+          await db[table].clear()
+          const records = importData.data[table]
+          if (records.length) await db[table].bulkAdd(records)
         }
-      }
-
-      // Small delay to show progress
-      await new Promise((resolve) => setTimeout(resolve, 100))
+      })
+    } catch (error) {
+      if (!replacementStarted) recoveryError = error.message
+      throw error
     }
 
     importProgress.value = 100
@@ -164,9 +165,9 @@ async function startImport() {
     document.getElementById('reload-after-import')?.focus()
   } catch (error) {
     console.error('Import failed', error)
-    importError.value = replacementStarted
+    importError.value = recoveryError || (replacementStarted
       ? 'Import stopped while replacing data. Some tables may already have changed. Review your records before choosing a trusted backup and trying again.'
-      : 'Could not read this backup file. Choose a readable Money JSON backup and try again. No replacement was started.'
+      : 'Could not read this backup file. Choose a readable Money JSON backup and try again. No replacement was started.')
     isImporting.value = false
     importProgress.value = 0
   }
@@ -252,7 +253,7 @@ async function startImport() {
             <h3 class="font-medium text-gray-900 dark:text-gray-100">Import Database</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400">Restore data from a backup file</p>
           </div>
-          <BaseButton @click="openImportDialog" :disabled="isImporting || isExporting" variant="secondary" size="sm">
+          <BaseButton @click="openImportDialog" :disabled="isImporting || isExporting || Boolean(firebase.binding || firebase.migration)" variant="secondary" size="sm">
             <span v-if="isImporting" class="flex items-center gap-2">
               <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -267,6 +268,7 @@ async function startImport() {
             <span v-else>Import</span>
           </BaseButton>
         </div>
+        <p v-if="firebase.binding || firebase.migration" class="text-sm text-gray-600 dark:text-gray-300">Restore JSON backups in a separate, unconnected Money browser profile.</p>
       </div>
 
       <div class="bg-yellow-50 border border-yellow-200 rounded-sm p-3 dark:bg-yellow-900/30 dark:border-yellow-800">

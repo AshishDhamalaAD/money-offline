@@ -108,3 +108,10 @@ db.version(16).stores({
   trash: '++id, table, book_id, deleted_at, [table+record_id]',
   upload_queue: '++id, ref, book_id, status, created_at',
 });
+
+db.version(17).stores({
+  firebase_state: 'key',
+  firebase_records: 'key, cascadePending',
+  firebase_outbox: '++sequence, &id, *keys',
+  firebase_conflicts: 'id',
+});

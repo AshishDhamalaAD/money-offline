@@ -9,6 +9,8 @@ import { withSyncLock } from '@/db/sync/lock'
 import { ref } from "vue"
 
 import { db } from "@/db/dexie"
+import { ledgerWrite, matchesIdentity, readBinding, readMigration, rewritePendingPhotos, updateRow } from '@/db/firebase/local'
+import { absolutePhotoLink } from '@/db/firebase/records'
 import { uploadBlob } from "@/services/uploadTransport"
 import { formatDateTimeForDB } from "@/utils/dateUtils"
 import { compressImage } from "@/utils/imageCompression"
@@ -63,7 +65,7 @@ export async function refreshQueueState() {
 
 async function storeCompressedUpload(upload, from, bookId) {
   let localRef
-  await db.transaction('rw', db.upload_queue, async () => {
+  await ledgerWrite(async () => {
     const rows = await db.upload_queue.toArray()
     const active = rows.filter(row => isActive(row) || row.status === "failed")
 
@@ -116,16 +118,17 @@ export async function enqueueCompressedUpload(upload, from, bookId) {
 
 async function absoluteAttachmentUrl(path) {
   const endpoint = await db.settings.get("apiEndpoint")
-  return `${endpoint?.value || ""}/storage/${path}`
+  return endpoint?.value ? absolutePhotoLink(path, endpoint.value) : path
 }
 
 async function replaceLocalRef(localRef, url) {
+  await rewritePendingPhotos(localRef, url)
   const transactions = await db.transactions
     .filter(row => Array.isArray(row.attachments) && row.attachments.includes(localRef))
     .toArray()
 
   for (const row of transactions) {
-    await db.transactions.update(row.id, {
+    await updateRow('transactions', row.id, {
       attachments: row.attachments.map(item => (item === localRef ? url : item)).filter(Boolean),
       updated_at: formatDateTimeForDB(),
       sync_status: "pending",
@@ -137,7 +140,7 @@ async function replaceLocalRef(localRef, url) {
     .toArray()
 
   for (const row of products) {
-    await db.products.update(row.id, {
+    await updateRow('products', row.id, {
       attachments: row.attachments.map(item => (item === localRef ? url : item)).filter(Boolean),
       updated_at: formatDateTimeForDB(),
       sync_status: "pending",
@@ -169,16 +172,20 @@ async function purgeResolvedUploads() {
 }
 
 // Single-flight: start, online and a manual sync can all ask at once.
-export function processQueue() {
+export function processQueue({ migration = false } = {}) {
   if (processing) return processing
 
   processing = withSyncLock(async () => {
+    const binding = await readBinding()
+    if ((binding && !matchesIdentity(binding)) || ((await readMigration())?.frozen && !migration)) {
+      return { uploaded: 0, ...(await refreshQueueState()) }
+    }
     await hydrateLocalAttachments()
 
     const rows = await db.upload_queue.toArray()
     // Reconcile completed rows after a crash or a form saved during upload.
     for (const row of rows.filter(row => row.status === 'done' && row.url)) {
-      await replaceLocalRef(row.ref, row.url)
+      await ledgerWrite(() => replaceLocalRef(row.ref, row.url), { photoWork: migration })
       markAttachmentUploaded(row.ref, await absoluteAttachmentUrl(row.url))
     }
     const pending = rows
@@ -207,7 +214,7 @@ export function processQueue() {
 
       try {
         const url = await uploadBlob(row.blob, row.from, row.name, row.type)
-        await db.transaction('rw', db.upload_queue, db.transactions, db.products, db.trash, async () => {
+        await ledgerWrite(async () => {
           await db.upload_queue.update(row.id, {
             status: "done",
             url,
@@ -217,7 +224,7 @@ export function processQueue() {
             updated_at: nowIso(),
           })
           await replaceLocalRef(row.ref, url)
-        })
+        }, { photoWork: migration })
         markAttachmentUploaded(row.ref, await absoluteAttachmentUrl(url))
         uploaded += 1
       } catch (e) {
@@ -286,7 +293,7 @@ export async function discardQueuedUploads(urls = []) {
   if (refs.length === 0) return
 
   const rows = await db.upload_queue.where("ref").anyOf(refs).toArray()
-  await db.transaction('rw', db.upload_queue, db.transactions, db.products, db.trash, async () => {
+  await ledgerWrite(async () => {
     for (const row of rows) {
       await replaceLocalRef(row.ref, null)
       await db.upload_queue.delete(row.id)

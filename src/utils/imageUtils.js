@@ -6,6 +6,7 @@ import { isLocalAttachment, localAttachmentUrl } from "@/utils/attachmentUrl"
 // storage prefix and the resize convention.
 export const attachmentUrl = (url) => {
     if (isLocalAttachment(url)) return localAttachmentUrl(url)
+    if (typeof url === 'string' && /^https?:\/\//i.test(url)) return url
 
     const settingsStore = useSettingsStore()
     return `${settingsStore.apiEndpoint}/storage/${url}`
@@ -19,6 +20,7 @@ export const resizedImageUrls = ({ width = 30, height = "", imageUrls = [] }) =>
             if (isLocalAttachment(url)) return localAttachmentUrl(url)
 
             if (typeof url !== 'string') return ''
+            if (/^https?:\/\//i.test(url)) return url
             const split = url.lastIndexOf('/')
             const folder = url.slice(0, split)
             const fileNameWithExtension = url.slice(split + 1)

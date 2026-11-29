@@ -6,11 +6,14 @@ import { useLiveResource } from '@/composables/useLiveResource'
 import { formatDateTimeForDB, getNepalDate, roundAmount } from '@/utils/dateUtils'
 import { descriptionToText } from '@/utils/description'
 import { db } from '@/db/dexie'
+import { addRow, updateRow, ledgerWrite } from '@/db/firebase/local'
 import { trashTransactions, restoreTrashedTransactions } from '@/services/trash'
 import { resolveAttachmentRefs, discardUnusedUploads } from '@/services/uploadQueue'
 import { useSyncStore } from '@/store/syncStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useProductStore } from '@/store/productStore'
+import { useRecurringStore } from '@/store/recurringStore'
+import { recordKey } from '@/db/firebase/records'
 
 // Full-range sentinels for the string dates stored as "YYYY-MM-DD HH:mm:ss".
 const MIN_DATE = ""
@@ -314,7 +317,7 @@ export const useTransactionStore = defineStore('transaction', () => {
         }
     }
 
-    async function createTransaction(transaction) {
+    async function createTransaction(transaction, occurrence = null) {
         // transaction object should include:
         // type, date, amount, category_ids (array), contact_id, payment_mode_id, description, products (array)
         // Convert to plain object to avoid DataCloneError with Vue reactive proxies
@@ -336,7 +339,7 @@ export const useTransactionStore = defineStore('transaction', () => {
             amount: roundAmount(p.amount)
         })) || []
 
-        const id = await db.transactions.add({
+        const row = {
             book_id: currentBookId.value, // Default to current
             ...plainTransaction,
             description: descriptionToText(plainTransaction.description),
@@ -349,7 +352,16 @@ export const useTransactionStore = defineStore('transaction', () => {
             created_at: formatDateTimeForDB(),
             updated_at: formatDateTimeForDB(),
             sync_status: 'pending'
-        })
+        }
+        const guard = occurrence && { key: recordKey('recurring_transactions', occurrence.ruleId), dueDate: occurrence.dueDate }
+        const id = await ledgerWrite(async () => {
+            if (occurrence) {
+                const rule = await db.recurring_transactions.get(occurrence.ruleId)
+                if (!rule?.active || rule.next_due_date !== occurrence.dueDate) throw new Error('This recurring transaction is no longer due.')
+                await useRecurringStore().completeDue(occurrence.ruleId, occurrence.dueDate)
+            }
+            return addRow('transactions', row)
+        }, { guard })
 
         // Check for rate changes in products — update product master rate too
         if (products.length > 0) {
@@ -357,7 +369,7 @@ export const useTransactionStore = defineStore('transaction', () => {
                 if (p.product_id) {
                     const product = await db.products.get(p.product_id)
                     if (product && String(product.rate) !== String(p.rate)) {
-                        await productStore.updateProduct(p.product_id, { rate: p.rate });
+                        await productStore.updateProduct(p.product_id, { rate: p.rate })
                     }
                 }
             }
@@ -408,7 +420,7 @@ export const useTransactionStore = defineStore('transaction', () => {
             updateData.date = formatDateTimeForDB(new Date(plainUpdates.date))
         }
 
-        await db.transactions.update(id, updateData)
+        await updateRow('transactions', id, updateData)
         if (Array.isArray(updateData.attachments)) {
             await discardUnusedUploads((previous?.attachments || []).filter(ref => !updateData.attachments.includes(ref)))
         }
@@ -420,7 +432,7 @@ export const useTransactionStore = defineStore('transaction', () => {
                     const product = await db.products.get(p.product_id)
                     // Note: p.rate is already rounded above if it existed
                     if (product && String(product.rate) !== String(p.rate)) {
-                        productStore.updateProduct(p.product_id, { rate: p.rate });
+                        await productStore.updateProduct(p.product_id, { rate: p.rate })
                     }
                 }
             }
@@ -542,7 +554,7 @@ export const useTransactionStore = defineStore('transaction', () => {
         // Since we are copying TO another book, we can't rely on 'currentBookId' inside 'createTransaction'.
 
         // Manual Add:
-        const id = await db.transactions.add(newTx);
+        const id = await addRow('transactions', newTx);
 
         // Trigger Sync
         const syncStore = useSyncStore()

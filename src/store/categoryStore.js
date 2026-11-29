@@ -3,7 +3,7 @@ import { useLiveResource } from '@/composables/useLiveResource'
 
 import { formatDateTimeForDB } from '@/utils/dateUtils'
 import { db } from '@/db/dexie'
-import { recordDeletions } from '@/db/sync/dirty'
+import { addRow, updateRow, deleteRows } from '@/db/firebase/local'
 
 export const useCategoryStore = defineStore('category', () => {
     const resource = useLiveResource([], 'Could not load categories.')
@@ -18,7 +18,7 @@ export const useCategoryStore = defineStore('category', () => {
     }
 
     async function addCategory(name, description, bookId) {
-        return await db.categories.add({
+        return await addRow('categories', {
             name,
             description,
             book_id: bookId,
@@ -50,12 +50,11 @@ export const useCategoryStore = defineStore('category', () => {
             throw new Error(`Cannot delete category. It is being used by ${productUsageCount} product(s).`)
         }
 
-        await recordDeletions('categories', id)
-        return await db.categories.delete(id)
+        return deleteRows('categories', [id])
     }
 
     async function updateCategory(id, updates) {
-        return await db.categories.update(id, {
+        return await updateRow('categories', id, {
             ...updates,
             updated_at: formatDateTimeForDB(),
             sync_status: 'pending'

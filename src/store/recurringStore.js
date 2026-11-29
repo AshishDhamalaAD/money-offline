@@ -4,7 +4,7 @@ import { useLiveResource } from '@/composables/useLiveResource'
 import { formatDateTimeForDB } from '@/utils/dateUtils'
 import { addPeriod } from '@/utils/recurrence'
 import { db } from '@/db/dexie'
-import { recordDeletions } from '@/db/sync/dirty'
+import { addRow, updateRow, deleteRows } from '@/db/firebase/local'
 
 // IndexedDB cannot clone Vue proxies, including nested product/category arrays.
 function toPlain(value) {
@@ -24,7 +24,7 @@ export const useRecurringStore = defineStore('recurring', () => {
     }
 
     async function addRule(rule, bookId) {
-        return await db.recurring_transactions.add(toPlain({
+        return await addRow('recurring_transactions', toPlain({
             ...rule,
             book_id: bookId,
             active: rule.active === 0 ? 0 : 1,
@@ -36,7 +36,7 @@ export const useRecurringStore = defineStore('recurring', () => {
     }
 
     async function updateRule(id, updates) {
-        return await db.recurring_transactions.update(id, toPlain({
+        return await updateRow('recurring_transactions', id, toPlain({
             ...updates,
             updated_at: formatDateTimeForDB(),
             sync_status: 'pending'
@@ -44,8 +44,7 @@ export const useRecurringStore = defineStore('recurring', () => {
     }
 
     async function deleteRule(id) {
-        await recordDeletions('recurring_transactions', id)
-        return await db.recurring_transactions.delete(id)
+        return deleteRows('recurring_transactions', [id])
     }
 
     async function toggleRule(rule) {

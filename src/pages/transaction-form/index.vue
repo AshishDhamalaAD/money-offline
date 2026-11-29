@@ -13,7 +13,6 @@ import { useCategoryStore } from "@/store/categoryStore"
 import { useContactStore } from "@/store/contactStore"
 import { usePaymentModeStore } from "@/store/paymentModeStore"
 import { useProductStore } from "@/store/productStore"
-import { useRecurringStore } from "@/store/recurringStore"
 import { getNepalDate } from "@/utils/dateUtils"
 import { discardUnusedUploads } from "@/services/uploadQueue"
 import { descriptionToText } from "@/utils/description"
@@ -38,7 +37,6 @@ const categoryStore = useCategoryStore()
 const contactStore = useContactStore()
 const paymentModeStore = usePaymentModeStore()
 const productStore = useProductStore()
-const recurringStore = useRecurringStore()
 
 const bookId = parseInt(route.params.bookId)
 const isEdit = !!route.params.id
@@ -362,7 +360,6 @@ async function save() {
   }
 
   saving.value = true
-  let occurrenceSaved = false
   try {
     if (isEdit) {
       await transactionStore.updateTransaction(parseInt(route.params.id), {
@@ -374,23 +371,13 @@ async function save() {
         ...form.value,
         book_id: bookId,
         attachments: transactionAttachments.value,
-      })
-
-      occurrenceSaved = true
-      // The entry came from a due recurring rule: move that rule forward so it
-      // is not offered again for the same period.
-      if (recurringSource.value) {
-        await recurringStore.completeDue(recurringSource.value.ruleId, recurringSource.value.dueDate)
-      }
+      }, recurringSource.value)
     }
     saved.value = true
     router.back()
   } catch (e) {
     console.error(e)
-    if (occurrenceSaved) {
-      saved.value = true
-      notify('Transaction saved, but the recurring schedule could not be advanced. Review your transactions and schedule before adding another occurrence.')
-    } else notify('Could not save this transaction. Review your records before trying Save again. Your entered values have been kept.')
+    notify('Could not save this transaction. Review your records before trying Save again. Your entered values have been kept.')
   } finally {
     saving.value = false
   }
