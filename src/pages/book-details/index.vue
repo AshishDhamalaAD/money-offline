@@ -710,7 +710,10 @@ const monthGroups = computed(() => {
     }))
 })
 
-const hasScrubber = computed(() => monthGroups.value.length > 1)
+// The month scrubber is hidden for now because it narrows the list. Set this
+// to true to bring it back.
+const SHOW_MONTH_SCRUBBER = false
+const hasScrubber = computed(() => SHOW_MONTH_SCRUBBER && monthGroups.value.length > 1)
 
 const hasMoreTransactions = computed(() => transactionStore.listHasMore)
 
@@ -741,8 +744,9 @@ const filteredStats = ref({
 let statsRequest = 0
 
 async function refreshStats() {
+  // Keep the previous totals on screen while the new ones load, so switching
+  // periods updates the numbers in place instead of unmounting the stats.
   const request = ++statsRequest
-  statsReady.value = false
   statsError.value = ''
   const filters = pageFilters.value
   if (!filters.bookId) return
@@ -766,6 +770,7 @@ async function refreshStats() {
   } catch (e) {
     if (request !== statsRequest) return
     console.error("Failed to calculate transaction stats:", e)
+    statsReady.value = false
     statsError.value = 'Could not calculate totals for these filters. Try loading totals again.'
   }
 }
