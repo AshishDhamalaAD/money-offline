@@ -6,7 +6,7 @@ import { liveQuery } from "dexie"
 import { db } from "@/db/dexie"
 import { useBookStore } from "@/store/bookStore"
 import { formatCurrency } from "@/utils/moneyUtils"
-import { collectDueDates, formatDateOnly, frequencyLabel, ruleSchedule, todayDateOnly } from "@/utils/recurrence"
+import { collectDueDates, formatDateOnly, describeRepeat, ruleSchedule, todayDateOnly } from "@/utils/recurrence"
 import BaseBottomSheet from "@/components/common/BaseBottomSheet.vue"
 import BaseButton from "@/components/common/BaseButton.vue"
 
@@ -117,7 +117,7 @@ function review(row) {
               {{ row.productNames }}
             </p>
             <p class="truncate text-xs text-gray-500 dark:text-gray-400">
-              {{ row.bookName }} · {{ frequencyLabel(row.rule.frequency, row.rule.calendar) }}
+              {{ row.bookName }} · {{ describeRepeat(row.rule) }}
             </p>
             <p class="text-xs text-gray-500 dark:text-gray-400">
               Due {{ formatDateOnly(row.dueDate, { calendar: row.rule.calendar }) }}

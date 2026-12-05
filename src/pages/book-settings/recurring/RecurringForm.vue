@@ -3,14 +3,25 @@ import { usePageFeedback } from "@/composables/usePageFeedback"
 import BaseError from "@/components/common/BaseError.vue"
 import ResourceState from "@/components/common/ResourceState.vue"
 
-import { ref, onMounted, computed } from "vue"
+import { ref, onMounted, computed, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 
 import { db } from "@/db/dexie"
 import { roundAmount } from "@/utils/dateUtils"
 import { adToBs, bsNumber } from "@/utils/bikramSambat"
 import { calendarSystem, isNepaliLocale } from "@/utils/locale"
-import { CALENDARS, FREQUENCIES, firstDueDate, normalizeCalendar, parseDateOnly, todayDateOnly } from "@/utils/recurrence"
+import {
+  CALENDARS,
+  FREQUENCIES,
+  describeRepeat,
+  firstDueDate,
+  formatDateOnly,
+  normalizeCalendar,
+  normalizeCustom,
+  parseDateOnly,
+  ruleSchedule,
+  todayDateOnly,
+} from "@/utils/recurrence"
 import { useCategoryStore } from "@/store/categoryStore"
 import { usePaymentModeStore } from "@/store/paymentModeStore"
 import { useProductStore } from "@/store/productStore"
@@ -25,6 +36,7 @@ import FixedSaveButton from "@/components/common/FixedSaveButton.vue"
 import PageLayout from "@/components/layout/PageLayout.vue"
 import PageHeader from "@/components/layout/PageHeader.vue"
 import TransactionFields from "@/pages/transaction-form/TransactionFields.vue"
+import CustomRepeatFields from "./CustomRepeatFields.vue"
 
 const { operationError, operationBusy, operationReady, operationAction, retryOperation, runOperation } = usePageFeedback()
 
@@ -54,11 +66,14 @@ const form = ref({
   // New rules follow the display calendar; existing rules keep their own.
   calendar: normalizeCalendar(calendarSystem.value),
   start_date: todayDateOnly(),
+  // Only used when frequency is "custom".
+  custom: null,
 })
 
 const originalStartDate = ref("")
 const originalFrequency = ref("")
 const originalCalendar = ref("")
+const originalCustom = ref("")
 const saving = ref(false)
 const showDelete = ref(false)
 const showToast = ref(false)
@@ -69,7 +84,32 @@ const title = computed(() => (isNew ? "New Recurring Transaction" : "Edit Recurr
 const frequencyOptions = FREQUENCIES.map((frequency) => ({ label: frequency.label, value: frequency.value }))
 const calendarOptions = CALENDARS.map((calendar) => ({ label: calendar.label, value: calendar.value }))
 
+// Picking "Custom…" suggests a pattern from the start date (e.g. its 2nd Saturday).
+watch(
+  () => form.value.frequency,
+  (frequency) => {
+    if (frequency === "custom" && !form.value.custom) {
+      form.value.custom = normalizeCustom(null, form.value.start_date, form.value.calendar)
+    }
+  },
+)
+
+const previewRule = computed(() => ({
+  frequency: form.value.frequency,
+  calendar: normalizeCalendar(form.value.calendar),
+  start_date: form.value.start_date || todayDateOnly(),
+  custom: form.value.custom,
+}))
+
+const firstReminder = computed(() => {
+  const rule = previewRule.value
+  const date = firstDueDate(rule.start_date, rule.frequency, ruleSchedule(rule))
+  return formatDateOnly(date, { calendar: rule.calendar })
+})
+
 const scheduleHint = computed(() => {
+  if (form.value.frequency === "custom") return ""
+
   if (form.value.calendar !== "bs") {
     return "Start of month and end of month snap to the 1st or last day."
   }
@@ -114,10 +154,12 @@ onMounted(async () => {
           frequency: rule.frequency || "monthly",
           calendar: normalizeCalendar(rule.calendar),
           start_date: rule.start_date || todayDateOnly(),
+          custom: rule.custom ? { ...rule.custom, weekdays: [...(rule.custom.weekdays || [])] } : null,
         }
         originalStartDate.value = form.value.start_date
         originalFrequency.value = form.value.frequency
         originalCalendar.value = form.value.calendar
+        originalCustom.value = JSON.stringify(rule.custom || null)
       }
     }
   }, "Could not load recurring transaction.", true)
@@ -149,6 +191,11 @@ async function save() {
       return
     }
 
+    if (form.value.frequency === "custom" && form.value.custom?.unit === "week" && !form.value.custom.weekdays?.length) {
+      notify("Choose at least one weekday.")
+      return
+    }
+
     saving.value = true
     try {
       const startDate = form.value.start_date || todayDateOnly()
@@ -166,18 +213,21 @@ async function save() {
         calendar: normalizeCalendar(form.value.calendar),
         start_date: startDate,
       }
+      payload.custom = payload.frequency === "custom" ? normalizeCustom(form.value.custom, startDate, payload.calendar) : null
+      const schedule = ruleSchedule(payload)
 
       if (isNew) {
-        await recurringStore.addRule({ ...payload, next_due_date: firstDueDate(startDate, payload.frequency, payload.calendar) }, bookId)
+        await recurringStore.addRule({ ...payload, next_due_date: firstDueDate(startDate, payload.frequency, schedule) }, bookId)
       } else {
         const updates = { ...payload }
         // Changing the schedule restarts the rule from the chosen date.
         if (
           startDate !== originalStartDate.value ||
           payload.frequency !== originalFrequency.value ||
-          payload.calendar !== originalCalendar.value
+          payload.calendar !== originalCalendar.value ||
+          JSON.stringify(payload.custom) !== originalCustom.value
         ) {
-          updates.next_due_date = firstDueDate(startDate, payload.frequency, payload.calendar)
+          updates.next_due_date = firstDueDate(startDate, payload.frequency, schedule)
         }
         await recurringStore.updateRule(itemId, updates)
       }
@@ -238,13 +288,26 @@ function goBack() {
             required
           />
 
-          <div>
+          <div class="space-y-3">
             <BsDateInput v-if="form.calendar === 'bs'" v-model="form.start_date" label="Start date (BS)" required />
             <BaseInput v-else v-model="form.start_date" type="date" label="Start date" required />
-            <p class="mt-1 ml-1 text-xs text-gray-500 dark:text-gray-400">
-              {{ scheduleHint }} When a date arrives, the entry opens in the transaction form so you can review it
-              before saving.
-            </p>
+
+            <CustomRepeatFields
+              v-if="form.frequency === 'custom' && form.custom"
+              v-model="form.custom"
+              :calendar="form.calendar"
+              :start-date="form.start_date"
+            />
+
+            <div class="ml-1 space-y-1 text-xs text-gray-500 dark:text-gray-400">
+              <p class="font-medium text-gray-700 dark:text-gray-200">
+                {{ describeRepeat(previewRule) }} · First reminder {{ firstReminder }}
+              </p>
+              <p>
+                {{ scheduleHint }} When a date arrives, the entry opens in the transaction form so you can review it
+                before saving.
+              </p>
+            </div>
           </div>
         </template>
       </TransactionFields>

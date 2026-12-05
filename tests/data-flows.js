@@ -23,6 +23,7 @@ import { runAccessibilityRouteTests } from './accessibility-routes.js'
 import { runTransactionTrashTests } from './transaction-trash.js'
 import { runRecurringSaveTests } from './recurring-save.js'
 import { runRecurrenceBsTests } from './recurrence-bs.js'
+import { runRecurrenceCustomTests } from './recurrence-custom.js'
 import { runProductCalculationTests } from './product-calculations.js'
 import { runBookActivityTests } from './book-activity.js'
 
@@ -198,6 +199,7 @@ export async function runDataTests() {
   passed.push(...await runTransactionTrashTests())
   passed.push(...await runRecurringSaveTests())
   passed.push(...runRecurrenceBsTests())
+  passed.push(...runRecurrenceCustomTests())
   passed.push(...await runProductCalculationTests())
   passed.push(...await runBookActivityTests())
   passed.push(...await runAccessibilityTests())

@@ -38,6 +38,13 @@ export async function runRecurringSaveTests() {
     const nepaliId = await store.addRule({ ...rule, calendar: 'bs', start_date: '2026-12-03', next_due_date: '2026-12-03' }, bookId)
     await store.completeDue(nepaliId, '2026-12-03')
     check((await db.recurring_transactions.get(nepaliId)).next_due_date === '2027-01-01', 'Completing a Nepali recurring transaction did not move to 17 Poush')
+    // Custom 2nd Saturday: 12 Dec 2026 -> 9 Jan 2027. Nested custom settings stay plain data.
+    const customSettings = reactive({ unit: 'month', every: 1, month_mode: 'weekday', nth: 2, weekday: 6, weekdays: [6] })
+    const customId = await store.addRule({ ...rule, frequency: 'custom', custom: customSettings, start_date: '2026-12-01', next_due_date: '2026-12-12' }, bookId)
+    customSettings.nth = 3
+    check((await db.recurring_transactions.get(customId)).custom.nth === 2, 'Saved custom repeat retained a reference to the form')
+    await store.completeDue(customId, '2026-12-12')
+    check((await db.recurring_transactions.get(customId)).next_due_date === '2027-01-09', 'Completing a custom 2nd-Saturday rule did not move to the next 2nd Saturday')
     const inactiveId = await store.addRule({ ...rule, active: 0 }, bookId)
     check((await db.recurring_transactions.get(inactiveId)).active === 0, 'Explicitly inactive rule became active')
   } finally {
@@ -45,5 +52,5 @@ export async function runRecurringSaveTests() {
     await db.recurring_transactions.where('book_id').equals(bookId).delete()
     await db.books.delete(bookId)
   }
-  return ['recurring create and update persist reactive products; toggle and due completion work, including Nepali-calendar rules']
+  return ['recurring create and update persist reactive products; toggle and due completion work, including Nepali-calendar and custom rules']
 }
