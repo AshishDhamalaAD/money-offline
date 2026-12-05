@@ -6,7 +6,7 @@ import { liveQuery } from "dexie"
 import { db } from "@/db/dexie"
 import { useBookStore } from "@/store/bookStore"
 import { formatCurrency } from "@/utils/moneyUtils"
-import { collectDueDates, formatDateOnly, frequencyLabel, todayDateOnly } from "@/utils/recurrence"
+import { collectDueDates, formatDateOnly, frequencyLabel, ruleSchedule, todayDateOnly } from "@/utils/recurrence"
 import BaseBottomSheet from "@/components/common/BaseBottomSheet.vue"
 import BaseButton from "@/components/common/BaseButton.vue"
 
@@ -58,7 +58,7 @@ function dismiss() {
 
 const rows = computed(() =>
   dueRules.value.map((rule) => {
-    const dates = collectDueDates(rule.next_due_date, rule.frequency).dates
+    const dates = collectDueDates(rule.next_due_date, rule.frequency, todayDateOnly(), 24, ruleSchedule(rule)).dates
 
     return {
       rule,
@@ -117,11 +117,11 @@ function review(row) {
               {{ row.productNames }}
             </p>
             <p class="truncate text-xs text-gray-500 dark:text-gray-400">
-              {{ row.bookName }} · {{ frequencyLabel(row.rule.frequency) }}
+              {{ row.bookName }} · {{ frequencyLabel(row.rule.frequency, row.rule.calendar) }}
             </p>
             <p class="text-xs text-gray-500 dark:text-gray-400">
-              Due {{ formatDateOnly(row.dueDate) }}
-              <span v-if="row.count > 1"> · {{ row.count }} missed (to {{ formatDateOnly(row.lastDate) }})</span>
+              Due {{ formatDateOnly(row.dueDate, { calendar: row.rule.calendar }) }}
+              <span v-if="row.count > 1"> · {{ row.count }} missed (to {{ formatDateOnly(row.lastDate, { calendar: row.rule.calendar }) }})</span>
             </p>
           </div>
 

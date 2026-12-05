@@ -105,8 +105,8 @@ async function toggle(rule) {
             <div class="min-w-0">
               <p class="truncate font-medium text-gray-900 dark:text-gray-100"><button type="button" class="rounded-sm text-left" @click.stop="navigateToEdit(rule)">{{ ruleTitle(rule) }}</button></p>
               <p class="text-xs text-gray-500 dark:text-gray-400">
-                {{ frequencyLabel(rule.frequency) }} ·
-                <span v-if="rule.active">Next {{ formatDateOnly(rule.next_due_date) }}</span>
+                {{ frequencyLabel(rule.frequency, rule.calendar) }} ·
+                <span v-if="rule.active">Next {{ formatDateOnly(rule.next_due_date, { calendar: rule.calendar }) }}</span>
                 <span v-else>Paused</span>
               </p>
               <p class="text-xs text-gray-400 dark:text-gray-500">

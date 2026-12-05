@@ -34,6 +34,10 @@ export async function runRecurringSaveTests() {
     await store.completeDue(id, '2026-12-01')
     saved = await db.recurring_transactions.get(id)
     check(saved.next_due_date === '2027-01-01' && saved.last_run_at, 'Completing a recurring transaction failed')
+    // 17 Mangsir 2083 -> 17 Poush 2083 on the Nepali calendar.
+    const nepaliId = await store.addRule({ ...rule, calendar: 'bs', start_date: '2026-12-03', next_due_date: '2026-12-03' }, bookId)
+    await store.completeDue(nepaliId, '2026-12-03')
+    check((await db.recurring_transactions.get(nepaliId)).next_due_date === '2027-01-01', 'Completing a Nepali recurring transaction did not move to 17 Poush')
     const inactiveId = await store.addRule({ ...rule, active: 0 }, bookId)
     check((await db.recurring_transactions.get(inactiveId)).active === 0, 'Explicitly inactive rule became active')
   } finally {
@@ -41,5 +45,5 @@ export async function runRecurringSaveTests() {
     await db.recurring_transactions.where('book_id').equals(bookId).delete()
     await db.books.delete(bookId)
   }
-  return ['recurring create and update persist reactive products; toggle and due completion work']
+  return ['recurring create and update persist reactive products; toggle and due completion work, including Nepali-calendar rules']
 }

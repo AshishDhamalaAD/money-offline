@@ -8,7 +8,9 @@ import { useRoute, useRouter } from "vue-router"
 
 import { db } from "@/db/dexie"
 import { roundAmount } from "@/utils/dateUtils"
-import { FREQUENCIES, firstDueDate, todayDateOnly } from "@/utils/recurrence"
+import { adToBs, bsNumber } from "@/utils/bikramSambat"
+import { calendarSystem, isNepaliLocale } from "@/utils/locale"
+import { CALENDARS, FREQUENCIES, firstDueDate, normalizeCalendar, parseDateOnly, todayDateOnly } from "@/utils/recurrence"
 import { useCategoryStore } from "@/store/categoryStore"
 import { usePaymentModeStore } from "@/store/paymentModeStore"
 import { useProductStore } from "@/store/productStore"
@@ -17,6 +19,7 @@ import IconTrash from "@/assets/icons/IconTrash.vue"
 import BaseConfirm from "@/components/common/BaseConfirm.vue"
 import BaseInput from "@/components/common/BaseInput.vue"
 import BaseSearchableSelect from "@/components/common/BaseSearchableSelect.vue"
+import BsDateInput from "@/components/common/BsDateInput.vue"
 import BaseToast from "@/components/common/BaseToast.vue"
 import FixedSaveButton from "@/components/common/FixedSaveButton.vue"
 import PageLayout from "@/components/layout/PageLayout.vue"
@@ -48,11 +51,14 @@ const form = ref({
   discount: 0,
   charge: 0,
   frequency: "monthly",
+  // New rules follow the display calendar; existing rules keep their own.
+  calendar: normalizeCalendar(calendarSystem.value),
   start_date: todayDateOnly(),
 })
 
 const originalStartDate = ref("")
 const originalFrequency = ref("")
+const originalCalendar = ref("")
 const saving = ref(false)
 const showDelete = ref(false)
 const showToast = ref(false)
@@ -61,6 +67,29 @@ const toastMessage = ref("")
 const title = computed(() => (isNew ? "New Recurring Transaction" : "Edit Recurring Transaction"))
 
 const frequencyOptions = FREQUENCIES.map((frequency) => ({ label: frequency.label, value: frequency.value }))
+const calendarOptions = CALENDARS.map((calendar) => ({ label: calendar.label, value: calendar.value }))
+
+const scheduleHint = computed(() => {
+  if (form.value.calendar !== "bs") {
+    return "Start of month and end of month snap to the 1st or last day."
+  }
+
+  const bs = adToBs(parseDateOnly(form.value.start_date || todayDateOnly()))
+  const day = bs ? bsNumber(bs.day, isNepaliLocale()) : ""
+
+  switch (form.value.frequency) {
+    case "monthly":
+      return `Repeats on day ${day} of every Nepali month. In shorter months it falls on the last day.`
+    case "yearly":
+      return "Repeats on this Nepali date every year."
+    case "month-start":
+      return "Repeats on the 1st of every Nepali month."
+    case "month-end":
+      return "Repeats on the last day of every Nepali month."
+    default:
+      return "Dates follow the Nepali calendar."
+  }
+})
 
 onMounted(async () => {
   return runOperation(async () => {
@@ -83,10 +112,12 @@ onMounted(async () => {
           discount: rule.discount || 0,
           charge: rule.charge || 0,
           frequency: rule.frequency || "monthly",
+          calendar: normalizeCalendar(rule.calendar),
           start_date: rule.start_date || todayDateOnly(),
         }
         originalStartDate.value = form.value.start_date
         originalFrequency.value = form.value.frequency
+        originalCalendar.value = form.value.calendar
       }
     }
   }, "Could not load recurring transaction.", true)
@@ -132,16 +163,21 @@ async function save() {
         discount: roundAmount(form.value.discount || 0),
         charge: roundAmount(form.value.charge || 0),
         frequency: form.value.frequency,
+        calendar: normalizeCalendar(form.value.calendar),
         start_date: startDate,
       }
 
       if (isNew) {
-        await recurringStore.addRule({ ...payload, next_due_date: firstDueDate(startDate, form.value.frequency) }, bookId)
+        await recurringStore.addRule({ ...payload, next_due_date: firstDueDate(startDate, payload.frequency, payload.calendar) }, bookId)
       } else {
         const updates = { ...payload }
         // Changing the schedule restarts the rule from the chosen date.
-        if (startDate !== originalStartDate.value || form.value.frequency !== originalFrequency.value) {
-          updates.next_due_date = firstDueDate(startDate, form.value.frequency)
+        if (
+          startDate !== originalStartDate.value ||
+          payload.frequency !== originalFrequency.value ||
+          payload.calendar !== originalCalendar.value
+        ) {
+          updates.next_due_date = firstDueDate(startDate, payload.frequency, payload.calendar)
         }
         await recurringStore.updateRule(itemId, updates)
       }
@@ -187,6 +223,14 @@ function goBack() {
       <TransactionFields :book-id="bookId" :form="form" initial-show-products>
         <template #schedule>
           <BaseSearchableSelect
+            v-model="form.calendar"
+            label="Calendar"
+            :options="calendarOptions"
+            placeholder="Select calendar"
+            required
+          />
+
+          <BaseSearchableSelect
             v-model="form.frequency"
             label="Repeats"
             :options="frequencyOptions"
@@ -195,10 +239,11 @@ function goBack() {
           />
 
           <div>
-            <BaseInput v-model="form.start_date" type="date" label="Start date" required />
+            <BsDateInput v-if="form.calendar === 'bs'" v-model="form.start_date" label="Start date (BS)" required />
+            <BaseInput v-else v-model="form.start_date" type="date" label="Start date" required />
             <p class="mt-1 ml-1 text-xs text-gray-500 dark:text-gray-400">
-              Start of month and end of month snap to the 1st or last day. When a date arrives, the entry opens in the
-              transaction form so you can review it before saving.
+              {{ scheduleHint }} When a date arrives, the entry opens in the transaction form so you can review it
+              before saving.
             </p>
           </div>
         </template>

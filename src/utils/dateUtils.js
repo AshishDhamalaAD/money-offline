@@ -100,11 +100,14 @@ function formatNepaliAdDate(date, options) {
     return parts.join(" ")
 }
 
+// Pass { calendar: "bs" } or { calendar: "ad" } to override the display
+// setting, e.g. for a recurring rule that is scheduled on the Nepali calendar.
 export const formatDate = (date, options = {}) => {
     const value = toDate(date)
-    const settings = { ...DEFAULT_DATE_OPTIONS, ...options }
+    const { calendar = calendarSystem.value, ...rest } = options
+    const settings = { ...DEFAULT_DATE_OPTIONS, ...rest }
 
-    if (calendarSystem.value === "bs") {
+    if (calendar === "bs") {
         // BS month abbreviations ("Man", "Kar") are not widely read, so use the
         // full name unless the caller explicitly asked for a short month.
         if (options.month === undefined) settings.month = "long"

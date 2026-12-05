@@ -197,7 +197,35 @@ export function adToBs(value) {
   return { year, month: month + 1, day: days, weekday: date.getDay() }
 }
 
-export function bsMonthName(month, { short = false, nepali = false } = {}) {
+export const BS_START = BS_START_YEAR
+export const BS_END = BS_START_YEAR + BS_MONTH_DAYS.length - 1
+
+// Days in a BS month, or 0 when the year/month is outside the table.
+export function bsDaysInMonth(year, month) {
+  return BS_MONTH_DAYS[year - BS_START_YEAR]?.[month - 1] || 0
+}
+
+// Convert a BS date to a local JavaScript Date (midnight), or null when it is
+// outside the table or not a real BS date.
+export function bsToAd(year, month, day) {
+  const daysInMonth = bsDaysInMonth(year, month)
+  if (!daysInMonth || day < 1 || day > daysInMonth) return null
+
+  let days = day - 1
+
+  for (let index = 0; index < year - BS_START_YEAR; index += 1) {
+    days += BS_MONTH_DAYS[index].reduce((sum, value) => sum + value, 0)
+  }
+
+  for (let index = 0; index < month - 1; index += 1) {
+    days += BS_MONTH_DAYS[year - BS_START_YEAR][index]
+  }
+
+  const utc = new Date(BS_EPOCH_UTC + days * MS_PER_DAY)
+  return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate())
+}
+
+export function bsMonthName(month,{ short = false, nepali = false } = {}) {
   return MONTHS[language(nepali)][short ? "short" : "long"][month - 1] || ""
 }
 

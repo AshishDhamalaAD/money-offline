@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { useLiveResource } from '@/composables/useLiveResource'
 
 import { formatDateTimeForDB } from '@/utils/dateUtils'
-import { addPeriod } from '@/utils/recurrence'
+import { addPeriod, ruleSchedule } from '@/utils/recurrence'
 import { db } from '@/db/dexie'
 import { addRow, updateRow, deleteRows } from '@/db/firebase/local'
 
@@ -59,7 +59,7 @@ export const useRecurringStore = defineStore('recurring', () => {
         if (!rule) return null
 
         return await updateRule(ruleId, {
-            next_due_date: addPeriod(dueDate, rule.frequency),
+            next_due_date: addPeriod(dueDate, rule.frequency, ruleSchedule(rule)),
             last_run_at: formatDateTimeForDB()
         })
     }

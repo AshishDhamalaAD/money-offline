@@ -16,6 +16,7 @@ Comprehensive tools for recording and managing financial transactions.
 
 - **Record Transactions**: Support for both Income and Expense entries.
 - **New Transaction Items**: New transactions and new recurring transactions start with one blank product item (quantity 1) and the Products section expanded, ready for entry.
+- **Nepali Calendar Recurring**: A recurring transaction can be scheduled on the Nepali (Bikram Sambat) calendar. Choose Calendar: Nepali (BS) and pick the start date by BS year, month and day. Monthly, Start of month, End of month and Yearly then follow Nepali months (for example rent on the 17th of every Nepali month; days past a shorter month's end fall on its last day). Reminders, the due prompt and the badge show BS dates; Review still opens the normal transaction form with the matching AD date.
 - **Recurring Review Preview**: Due recurring transactions show their product names beneath the title so entries can be identified before opening Review. Multiple product names wrap onto additional lines.
 - **Detailed Entry Fields**:
   - **Date**: Transaction date.
