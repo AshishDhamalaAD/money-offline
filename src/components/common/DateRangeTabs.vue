@@ -1,6 +1,7 @@
 <script setup>
-import { watch } from "vue"
+import { computed, watch } from "vue"
 import BaseInput from "@/components/common/BaseInput.vue"
+import { useCenteredTab } from "@/composables/useCenteredTab"
 import { getNepalDate } from "@/utils/dateUtils"
 
 const props = defineProps({
@@ -19,6 +20,9 @@ const props = defineProps({
 })
 
 const emit = defineEmits(["update:modelValue", "update:startDate", "update:endDate"])
+
+// Slide a partially hidden chip (e.g. "Custom Date Range") into view when picked.
+const { scroller, registerButton } = useCenteredTab(computed(() => props.modelValue))
 
 const filterOptions = [
   { label: "All", value: "all" },
@@ -94,10 +98,11 @@ watch(
 
 <template>
   <div class="space-y-3">
-    <div class="flex items-center gap-2 overflow-x-auto pb-2 pt-1 no-scrollbar -mx-4 px-4">
+    <div ref="scroller" class="flex items-center gap-2 overflow-x-auto pb-2 pt-1 no-scrollbar -mx-4 px-4">
       <button
         v-for="opt in filterOptions"
         :key="opt.value"
+        :ref="registerButton(opt.value)"
         :aria-pressed="modelValue === opt.value"
         @click="updateFilter(opt.value)"
         :class="[

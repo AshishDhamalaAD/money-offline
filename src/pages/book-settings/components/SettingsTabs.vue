@@ -33,9 +33,9 @@ const activeTab = computed(() => {
   return "products"
 })
 
-// Each tab is a separate route, so the strip remounts at its start. Centre the
-// active tab instead of leaving Budgets / Recurring hidden off-screen.
-const { scroller, registerButton } = useCenteredTab(activeTab)
+// Each tab is a separate route, so the strip remounts on every tab change.
+// Restore the previous scroll position so it doesn't jump back and re-animate.
+const { scroller, registerButton } = useCenteredTab(activeTab, { key: "book-settings" })
 
 function navigateToTab(tab) {
   router.push({

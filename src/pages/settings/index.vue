@@ -31,7 +31,7 @@ const tabs = [
 const tabIds = tabs.map((tab) => tab.id)
 const activeTab = ref(tabIds.includes(route.query.tab) ? route.query.tab : "contacts")
 
-const { scroller, registerButton } = useCenteredTab(activeTab)
+const { scroller, registerButton } = useCenteredTab(activeTab, { key: "app-settings" })
 
 // Watch for tab changes to update URL
 watch(activeTab, (newTab) => {
