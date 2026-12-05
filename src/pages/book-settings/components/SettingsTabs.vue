@@ -15,12 +15,12 @@ const route = useRoute()
 const router = useRouter()
 
 const tabs = [
-  { id: "trash", label: "Trash", routeName: "book-settings-trash" },
   { id: "products", label: "Products", routeName: "book-settings-products" },
   { id: "categories", label: "Categories", routeName: "book-settings-categories" },
   { id: "payment-modes", label: "Payment Modes", routeName: "book-settings-payment-modes" },
   { id: "budgets", label: "Budgets", routeName: "book-settings-budgets" },
   { id: "recurring", label: "Recurring", routeName: "book-settings-recurring" },
+  { id: "trash", label: "Trash", routeName: "book-settings-trash" },
 ]
 
 const activeTab = computed(() => {
