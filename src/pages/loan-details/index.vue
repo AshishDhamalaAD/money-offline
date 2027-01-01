@@ -148,7 +148,6 @@ function notify(message, type = "error") {
                   v-for="quarter in group.quarters"
                   :key="quarter.key"
                   :quarter="quarter"
-                  :extra-rate="term.extra_rate"
                   @rate="rateKey = $event.key"
                   @pay="quarterKey = $event.key"
                 />

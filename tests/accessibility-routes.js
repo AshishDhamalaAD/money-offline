@@ -93,6 +93,8 @@ export async function runAccessibilityRouteTests() {
         await waitFor(() => host.querySelectorAll('section h3').length === 5, 'Loan quarters did not render')
         const due = [...host.querySelectorAll('section h3')].map(heading => heading.nextElementSibling.textContent.trim().split(' · ')[0].slice(-8))
         check(due.join() === 'Jan 2027,Oct 2026,Jul 2026,Apr 2026,Jan 2026', `Unpaid quarters must come first, then the latest paid: ${due.join()}`)
+        const months = [...host.querySelectorAll('section h3')].map(heading => [...heading.closest('section').querySelectorAll('li')].map(row => row.textContent.trim().split(' ')[0]).join())
+        check(months[0] === 'Poush,Mangsir,Kartik', `Months in a quarter must list the latest first: ${months[0]}`)
         ;[...host.querySelectorAll('[aria-label="Loan views"] button')].find(button => button.textContent.trim() === 'Rates').click()
         await waitFor(() => host.querySelector('canvas'), 'Rate chart did not render')
         const rates = [...host.querySelectorAll('tbody tr')].map(line => [...line.children].map(cell => cell.textContent.trim()).join(' ').trim())
