@@ -13,6 +13,8 @@ import { syncOutbox } from '@/db/firebase/sync'
 import { SYNC_TABLES } from '@/db/sync/protocol'
 import { restoreTrashedTransactions, trashTransactions } from '@/services/trash'
 import { useBookStore } from '@/store/bookStore'
+import { useLoanStore } from '/src/store/loanStore.js'
+import { sheetTerm } from './share-loan.js'
 import { useBudgetStore } from '@/store/budgetStore'
 import { useFirebaseStore } from '@/store/firebaseStore'
 import { useProductStore } from '@/store/productStore'
@@ -314,6 +316,22 @@ export async function runFirebaseTests(fixture) {
     await primary.drain()
     await waitFor(async () => (await peer.request('get', 'contacts', 3))?.name === 'Primary edit')
     passed.push('two-device conflicts preserve both drafts and recheck before applying the owner choice')
+
+    const loans = useLoanStore(pinia)
+    const { id: sheetId, ...loanTerm } = sheetTerm()
+    const loanBook = await loans.createLoan({ name: 'Share loan', bank: 'Global IME Bank', term: loanTerm })
+    await primary.drain()
+    await waitFor(async () => (await peer.request('get', 'books', loanBook))?.loan?.terms.length === 1)
+    const loanTermId = (await db.books.get(loanBook)).loan.terms[0].id
+    await loans.setRate(loanBook, loanTermId, '2083-09', { value: 5, typed: 'base' })
+    await loans.savePayment(loanBook, loanTermId, '2083-09', { date: '2027-01-13', amount: 8550 })
+    await primary.drain()
+    await waitFor(async () => (await peer.request('get', 'books', loanBook))?.loan.terms[0].payments['2083-09']?.amount === 8550)
+    const received = (await peer.request('get', 'books', loanBook)).loan
+    const sorted = value => JSON.stringify(value, (key, item) => item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a < b ? -1 : 1)) : item)
+    check(sorted(received) === sorted((await db.books.get(loanBook)).loan), 'The share loan changed while syncing.')
+    passed.push('share loans sync to another device under the existing Firestore rules')
 
     const first = await useBudgetStore(pinia).addBudget(11, 12, 1)
     const competing = await peer.request('budget', 11, 20, 1)

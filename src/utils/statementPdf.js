@@ -9,22 +9,22 @@
 import { formatDate } from "./dateUtils"
 import { appLocale } from "./locale"
 
-const PAGE_WIDTH = 595.28 // A4 at 72 dpi
-const PAGE_HEIGHT = 841.89
+export const PAGE_WIDTH = 595.28 // A4 at 72 dpi
+export const PAGE_HEIGHT = 841.89
 const SCALE = 2 // render at 144 dpi so text stays sharp when printed
-const MARGIN = 40
-const ROW_HEIGHT = 18
-const HEADER_HEIGHT = 22
-const TABLE_BOTTOM = PAGE_HEIGHT - 52
+export const MARGIN = 40
+export const ROW_HEIGHT = 18
+export const HEADER_HEIGHT = 22
+export const TABLE_BOTTOM = PAGE_HEIGHT - 52
 const FIRST_TABLE_TOP = 162
-const NEXT_TABLE_TOP = 100
+export const NEXT_TABLE_TOP = 100
 
 let amountFormatter = null
 let amountLocale = ""
 
 // A statement looks wrong with a ragged number of decimals, so force two. The
 // formatter follows the language setting, like the rest of the app.
-function formatAmount(value) {
+export function formatAmount(value) {
   if (!amountFormatter || amountLocale !== appLocale.value) {
     amountLocale = appLocale.value
     amountFormatter = new Intl.NumberFormat(amountLocale, {
@@ -36,7 +36,7 @@ function formatAmount(value) {
   return amountFormatter.format(Number(value) || 0)
 }
 
-const COLORS = {
+export const COLORS = {
   text: "#111827",
   muted: "#6b7280",
   faint: "#9ca3af",
@@ -50,12 +50,12 @@ const COLORS = {
 
 const FONT_STACK = '"Helvetica Neue", Helvetica, Arial, sans-serif'
 
-function setFont(context, size, weight = "normal", color = COLORS.text) {
+export function setFont(context, size, weight = "normal", color = COLORS.text) {
   context.font = `${weight} ${size}px ${FONT_STACK}`
   context.fillStyle = color
 }
 
-function truncate(context, value, maxWidth) {
+export function truncate(context, value, maxWidth) {
   const text = String(value ?? "")
 
   if (context.measureText(text).width <= maxWidth) return text
@@ -118,11 +118,11 @@ function columnsFor(includeBook) {
   ]
 }
 
-function contentWidth(columns) {
+export function contentWidth(columns) {
   return columns.reduce((total, column) => total + column.width, 0)
 }
 
-function createPage() {
+export function createPage() {
   const canvas = document.createElement("canvas")
   canvas.width = Math.round(PAGE_WIDTH * SCALE)
   canvas.height = Math.round(PAGE_HEIGHT * SCALE)
@@ -135,7 +135,7 @@ function createPage() {
   return { canvas, context }
 }
 
-function drawPageHeader(context, { bookName, rangeLabel, generatedLabel, continued }) {
+export function drawPageHeader(context, { bookName, rangeLabel, generatedLabel, continued }) {
   setFont(context, 17, "bold")
   context.textAlign = "left"
   context.textBaseline = "alphabetic"
@@ -151,15 +151,18 @@ function drawPageHeader(context, { bookName, rangeLabel, generatedLabel, continu
 }
 
 function drawSummary(context, summary, top) {
-  const gap = 12
-  const boxWidth = (PAGE_WIDTH - MARGIN * 2 - gap * 2) / 3
-  const boxHeight = 48
-
-  const items = [
+  drawSummaryBoxes(context, [
     { label: "Income", value: summary.income, color: COLORS.income },
     { label: "Expense", value: summary.expense, color: COLORS.expense },
     { label: "Net", value: summary.net, color: summary.net >= 0 ? COLORS.accent : COLORS.expense },
-  ]
+  ], top)
+}
+
+// Three figures in a row.
+export function drawSummaryBoxes(context, items, top) {
+  const gap = 12
+  const boxWidth = (PAGE_WIDTH - MARGIN * 2 - gap * 2) / 3
+  const boxHeight = 48
 
   items.forEach((item, index) => {
     const x = MARGIN + index * (boxWidth + gap)
@@ -180,7 +183,7 @@ function drawSummary(context, summary, top) {
   })
 }
 
-function drawTableHeader(context, columns, top) {
+export function drawTableHeader(context, columns, top) {
   const width = contentWidth(columns)
 
   context.fillStyle = COLORS.headerBg
@@ -237,7 +240,7 @@ function drawRow(context, row, columns, top) {
   context.textBaseline = "alphabetic"
 }
 
-function drawFooter(context, pageNumber, pageCount) {
+export function drawFooter(context, pageNumber, pageCount) {
   setFont(context, 8, "normal", COLORS.faint)
   context.textAlign = "left"
   context.fillText("Money Manager", MARGIN, PAGE_HEIGHT - 24)
@@ -265,7 +268,7 @@ function splitPages(rows, firstPageRows, nextPageRows) {
   return pages
 }
 
-async function pageToJpeg(canvas) {
+export async function pageToJpeg(canvas) {
   const blob = await new Promise((resolve, reject) => {
     canvas.toBlob(
       (value) => (value ? resolve(value) : reject(new Error("Could not render the PDF page"))),
@@ -277,7 +280,7 @@ async function pageToJpeg(canvas) {
   return new Uint8Array(await blob.arrayBuffer())
 }
 
-function assemblePdf(images) {
+export function assemblePdf(images) {
   const encoder = new TextEncoder()
   const chunks = []
   let offset = 0

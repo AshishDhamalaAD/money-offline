@@ -13,6 +13,8 @@ import { formatCurrency } from "@/utils/moneyUtils"
 import { getNepalDate } from "@/utils/dateUtils"
 import { getLastBookId } from "@/utils/lastBook"
 import { sortBooksByActivity } from "@/utils/bookActivity"
+import { SHARE_LOAN, isLoanBook } from "@/utils/shareLoan"
+import { useToday } from "@/composables/useToday"
 import IconPlus from "@/assets/icons/IconPlus.vue"
 import IconBook from "@/assets/icons/IconBook.vue"
 import BaseButton from "@/components/common/BaseButton.vue"
@@ -23,6 +25,8 @@ import FloatingActionButton from "@/components/common/FloatingActionButton.vue"
 import PageLayout from "@/components/layout/PageLayout.vue"
 import PageHeader from "@/components/layout/PageHeader.vue"
 import BookCard from "@/pages/dashboard/BookCard.vue"
+import BookTypePicker from "@/pages/dashboard/BookTypePicker.vue"
+import LoanBookCard from "@/pages/dashboard/LoanBookCard.vue"
 
 const router = useRouter()
 const bookStore = useBookStore()
@@ -31,6 +35,8 @@ const categoryStore = useCategoryStore()
 
 const showCreateModal = ref(false)
 const newBookName = ref("")
+const newBookType = ref("regular")
+const today = useToday()
 const creating = ref(false)
 
 // Per-book totals, filled from a live query so balances update as soon as a
@@ -42,6 +48,9 @@ const categoryMonthSpend = ref({})
 const summaryState = reactive(useLiveResource([], 'Could not load dashboard totals.'))
 const activitySortedBooks = computed(() => sortBooksByActivity(bookStore.books, summaryState.data))
 const createError = ref('')
+
+// Balances, budgets and quick add only concern books that hold transactions.
+const regularBooks = computed(() => bookStore.sortedBooks.filter((book) => !isLoanBook(book)))
 
 function dayStart(date) {
   const value = new Date(date)
@@ -112,7 +121,7 @@ watch(() => summaryState.data, buildSummaries)
 const rememberedBookId = ref(getLastBookId())
 
 const budgetBook = computed(
-  () => bookStore.books.find((book) => book.id === rememberedBookId.value) || bookStore.sortedBooks[0] || null,
+  () => regularBooks.value.find((book) => book.id === rememberedBookId.value) || regularBooks.value[0] || null,
 )
 
 watch(
@@ -163,6 +172,13 @@ function openBudgets() {
 }
 
 async function handleCreateBook() {
+  if (newBookType.value === SHARE_LOAN) {
+    // A loan needs its terms first, so its own form creates the book.
+    showCreateModal.value = false
+    router.push({ name: "loan-new", state: { loanName: newBookName.value.trim() } })
+    return
+  }
+
   if (!newBookName.value.trim()) return
 
   createError.value = ''
@@ -183,7 +199,7 @@ async function handleCreateBook() {
 // entry never needs the book picked again.
 function quickAddTransaction() {
   const lastId = getLastBookId()
-  const target = bookStore.books.find((book) => book.id === lastId) || bookStore.sortedBooks[0]
+  const target = regularBooks.value.find((book) => book.id === lastId) || regularBooks.value[0]
 
   if (!target) {
     showCreateModal.value = true
@@ -225,6 +241,7 @@ function quickAddTransaction() {
       <ResourceState v-else :resources="[summaryState]">
         <!-- Combined balance across every book -->
         <section
+          v-if="regularBooks.length > 0"
           class="rounded-sm bg-indigo-600 p-5 text-white shadow-sm dark:bg-indigo-700"
           aria-label="Total balance"
         >
@@ -306,12 +323,10 @@ function quickAddTransaction() {
         </ResourceState>
 
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <BookCard
-            v-for="book in activitySortedBooks"
-            :key="book.id"
-            :book="book"
-            :summary="summaries[book.id]"
-          />
+          <template v-for="book in activitySortedBooks" :key="book.id">
+            <LoanBookCard v-if="isLoanBook(book)" :book="book" :today="today" />
+            <BookCard v-else :book="book" :summary="summaries[book.id]" />
+          </template>
         </div>
       </ResourceState>
       </ResourceState>
@@ -328,10 +343,11 @@ function quickAddTransaction() {
     <BaseModal :show="showCreateModal" title="Create New Book" :dismissible="!creating" @close="showCreateModal = false">
       <div class="space-y-4">
         <BaseError :message="createError" action-label="" />
+        <BookTypePicker v-model="newBookType" />
         <BaseInput v-model="newBookName" label="Book Name" placeholder="e.g. Personal Expenses" autoFocus />
         <div class="flex justify-end gap-3 mt-6">
           <BaseButton :disabled="creating" variant="ghost" @click="showCreateModal = false">Cancel</BaseButton>
-          <BaseButton :loading="creating" @click="handleCreateBook">Create</BaseButton>
+          <BaseButton :loading="creating" @click="handleCreateBook">{{ newBookType === SHARE_LOAN ? "Continue" : "Create" }}</BaseButton>
         </div>
       </div>
     </BaseModal>

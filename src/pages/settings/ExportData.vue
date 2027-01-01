@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 
+import { isLoanBook } from "@/utils/shareLoan"
 import { useBookStore } from "@/store/bookStore"
 import { useDataExport, canShareFiles } from "@/composables/useDataExport"
 import BaseButton from "@/components/common/BaseButton.vue"
@@ -32,7 +33,7 @@ function showToast(message, type = "success") {
 
 const bookOptions = computed(() => [
   { label: "All books", value: "all" },
-  ...books.value.map((book) => ({ label: book.name, value: book.id })),
+  ...books.value.filter((book) => !isLoanBook(book)).map((book) => ({ label: book.name, value: book.id })),
 ])
 
 const countLabel = computed(() => {

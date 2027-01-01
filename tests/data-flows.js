@@ -26,6 +26,7 @@ import { runRecurrenceBsTests } from './recurrence-bs.js'
 import { runRecurrenceCustomTests } from './recurrence-custom.js'
 import { runProductCalculationTests } from './product-calculations.js'
 import { runBookActivityTests } from './book-activity.js'
+import { runShareLoanTests } from './share-loan.js'
 
 function check(value, message) { if (!value) throw new Error(message) }
 export async function runDataTests() {
@@ -202,6 +203,7 @@ export async function runDataTests() {
   passed.push(...runRecurrenceCustomTests())
   passed.push(...await runProductCalculationTests())
   passed.push(...await runBookActivityTests())
+  passed.push(...await runShareLoanTests())
   passed.push(...await runAccessibilityTests())
   passed.push(...await runAccessibilityRouteTests())
   return passed

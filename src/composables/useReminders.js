@@ -3,10 +3,13 @@ import { ref } from "vue"
 import { db } from "@/db/dexie"
 import { useSettingsStore } from "@/store/settingsStore"
 import { todayDateOnly } from "@/utils/recurrence"
+import { isLoanBook, loanAlerts } from "@/utils/shareLoan"
 
 const CHECK_INTERVAL_MS = 60 * 1000
 const ICON = "/android-chrome-192x192.png"
 const BADGE = "/favicon-32x32.png"
+// Device-local list of maturity notices already shown, so each appears once.
+const LOAN_NOTICES_KEY = "loanNoticesShown"
 
 function notificationsSupported() {
   return (
@@ -64,7 +67,7 @@ export function useReminders() {
     ])
   }
 
-  async function show(title, body, { tag = "money-reminder" } = {}) {
+  async function show(title, body, { tag = "money-reminder", url = "/" } = {}) {
     if (!supported.value || refreshPermission() !== "granted") return false
 
     try {
@@ -76,7 +79,7 @@ export function useReminders() {
           tag,
           icon: ICON,
           badge: BADGE,
-          data: { url: "/" },
+          data: { url },
         })
       } else {
         // Fallback for browsers that expose notifications without a worker.
@@ -93,6 +96,35 @@ export function useReminders() {
   function reminderMessage(count) {
     if (count === 1) return "1 scheduled transaction is ready to review."
     return `${count} scheduled transactions are ready to review.`
+  }
+
+  // One notification per loan. Amounts stay out of it because it can show on a
+  // locked screen.
+  async function dueLoans(today) {
+    const books = await db.books.filter(isLoanBook).toArray()
+    const shown = new Set((await db.settings.get(LOAN_NOTICES_KEY))?.value || [])
+
+    return books
+      .map((book) => {
+        const noticeKey = (alert) => `${book.id}:${alert.termId}:${alert.key}`
+        const alerts = loanAlerts(book.loan, today).filter((alert) => !alert.once || !shown.has(noticeKey(alert)))
+        return { book, alerts, notices: alerts.filter((alert) => alert.once).map(noticeKey) }
+      })
+      .filter((loan) => loan.alerts.length > 0)
+  }
+
+  async function notifyLoans(loans) {
+    let anyShown = false
+    for (const { book, alerts, notices } of loans) {
+      const body = alerts.map((alert) => alert.title).join(". ")
+      if (!(await show(book.name, body, { tag: `money-loan-${book.id}`, url: `/loan/${book.id}` }))) continue
+      anyShown = true
+      if (notices.length) {
+        const saved = (await db.settings.get(LOAN_NOTICES_KEY))?.value || []
+        await db.settings.put({ key: LOAN_NOTICES_KEY, value: [...saved, ...notices] })
+      }
+    }
+    return anyShown
   }
 
   // Fires at most once per day, after the chosen time, and only when something
@@ -117,11 +149,12 @@ export function useReminders() {
     const dueAt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, 0, 0)
     if (now < dueAt) return
 
-    const count = await dueCount()
-    if (count === 0) return
+    const [count, loans] = await Promise.all([dueCount(), dueLoans(today)])
+    if (count === 0 && loans.length === 0) return
 
-    const shown = await show("Recurring transactions due", reminderMessage(count))
-    if (shown) await settingsStore.markReminderShown(today)
+    const recurringShown = count > 0 && (await show("Recurring transactions due", reminderMessage(count)))
+    const loansShown = await notifyLoans(loans)
+    if (recurringShown || loansShown) await settingsStore.markReminderShown(today)
   }
 
   async function sendTest() {

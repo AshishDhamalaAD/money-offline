@@ -54,7 +54,7 @@ The application uses a versioned schema in `src/db/dexie.js`. The current versio
 
 ### Tables
 
-- **books**: `++id, name, created_at, updated_at, sync_status`
+- **books**: `++id, name, created_at, updated_at, sync_status` (share loans also store `type: 'share_loan'` and `loan`, see [Share loans](#share-loans))
 - **transactions**: `++id, book_id, type, date, *category_ids, contact_id, payment_mode_id, discount, charge, amount, created_at, updated_at, sync_status, attachments`
 - **categories**: `++id, name, book_id, description, sync_status, sort, created_at, updated_at`
 - **contacts**: `++id, name, phone, sync_status, sort, created_at, updated_at`
@@ -284,6 +284,25 @@ descriptions do not hide other information. Deletion snapshots display labels se
 entry's details field; the original transaction row remains unchanged for restore. Existing entries
 without these labels resolve referenced master records reactively on read. Missing master records show
 an explicit unavailable label rather than an empty item. No schema or sync protocol changes are needed.
+
+## Share loans
+
+A share loan is a book with `type: 'share_loan'`; books without a type are regular. All loan data is stored on the book record:
+
+```
+loan: { bank, terms: [{ id, kind: 'new' | 'renewal', start_date, end_date, amount,
+  management_fee_percent, extra_rate, rates: { '2083-09': { value, typed: 'base' | 'final' } },
+  fees: [{ id, name, date, amount }], payments: { '2083-09': { date, amount } }, repaid_on }] }
+```
+
+- **Why no table**: `firestore.rules` and the saved ledger manifest accept a fixed set of tables. Keeping the loan on its book needs no rule, ledger or Dexie version change, and sync, backup, restore and delete already cover it. Two devices editing one loan offline get one conflict for the whole book.
+- **Keys**: Dates are AD date-only strings. Rates are keyed by Nepali month and payments by the Nepali month that closes the quarter, even if the loan ends earlier in that quarter.
+- **Calculations**: `utils/shareLoan.js` is pure and takes `today` as an argument. Month interest is `amount * final rate * days / 365`, counting the first and last day. Sums stay unrounded until display or payment.
+- **Rates**: Only the typed number is stored. The other is derived from `extra_rate`, so correcting the extra rate keeps what the user typed.
+- **Writes**: `store/loanStore.js` re-reads the book inside `ledgerWrite` for every change and validates the term before saving. Errors named `LoanError` carry text written for the user.
+- **Routes**: `/loan/new`, `/loan/:id`, `/loan/:id/renew` and `/loan/:id/term/:termId/edit`. `/book/:id` and `/book/:bookId/charts` redirect to the loan page for a loan. Loan books are never the remembered book and are left out of copy/move, quick add, budgets and transaction export.
+- **Reminders**: `useReminders` adds `loanAlerts` to the daily check. Maturity notices more than 7 days ahead appear once per device, tracked in the local `loanNoticesShown` setting.
+- **Exports**: `useLoanExport` builds the CSV and the PDF (`utils/loanPdf.js`, on the page helpers in `utils/statementPdf.js`).
 
 ## Backup reminders and storage health
 

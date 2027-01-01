@@ -8,6 +8,7 @@ import { formatDate, formatMonthShort, formatMonthYear, getMonthKey, getNepalDat
 import { descriptionToText } from "@/utils/description"
 import { formatCurrency } from "@/utils/moneyUtils"
 import { setLastBookId } from "@/utils/lastBook"
+import { isLoanBook } from "@/utils/shareLoan"
 import BaseError from "@/components/common/BaseError.vue"
 import ResourceState from "@/components/common/ResourceState.vue"
 import { useBookStore } from "@/store/bookStore"
@@ -124,7 +125,7 @@ const viewerImages = ref([])
 const viewerIndex = ref(0)
 
 const otherBooks = computed(() => {
-  return bookStore.books.filter((b) => b.id !== bookId.value)
+  return bookStore.books.filter((b) => b.id !== bookId.value && !isLoanBook(b))
 })
 
 const selectedIdSet = computed(() => new Set(selectedIds.value))

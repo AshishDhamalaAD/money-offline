@@ -18,7 +18,7 @@ function slugify(value) {
   )
 }
 
-function fileName(bookName, extension) {
+export function fileName(bookName, extension) {
   const date = formatDateTimeForDB().slice(0, 10)
   return `money-${slugify(bookName)}-${date}.${extension}`
 }

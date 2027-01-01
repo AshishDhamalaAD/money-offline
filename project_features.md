@@ -10,6 +10,21 @@ The application is designed around the concept of "Books" (ledgers) to manage fi
 - **My Books Order**: Books with the most recently added or edited transactions appear first, regardless of the transaction date. Books without transaction activity appear last; ties use book creation date, then ID, newest first. Deleting or restoring transactions recalculates the order from current transactions.
 - **Dashboard**: A central hub providing an overview of the current book's financial status.
 
+### Share Loan books
+
+Creating a book offers two types: Regular and Share Loan. A Share Loan book tracks a loan taken against pledged shares and does not count towards Total balance.
+
+- **Loan Form**: Name, bank, first loan or renewal, Nepali start and end dates (one Nepali year by default), amount, fees and the agreed extra rate. The loan management fee defaults to 0.75% for a first loan and 0.15% for a renewal. CICL Charge (222.50) and Pledge Fee (50.00) are filled in and editable.
+- **Interest Rate**: Final rate = bank's base rate + agreed extra rate. Type either the base or the final rate for a Nepali month and the other is filled in. The extra rate is fixed for a term.
+- **Past Loans**: With a past start date, the form lists every month so far for its rate and every finished quarter for its payment.
+- **Schedule**: Each Nepali month shows its dates, passed and total days, rate, interest so far, full interest and status. A month without a rate uses the month before it and is marked as estimated.
+- **Quarterly Payments**: Interest is due at the end of Asar, Aswin, Poush and Chaitra, and on the loan's last day. Marking a quarter as paid records the date and the actual amount, which can differ from the calculated one.
+- **Cost**: Shows interest only, and interest plus all fees, as paid so far and for the full term. Other fees can be added. Totals across all terms appear after a renewal.
+- **Rates**: Chart and table of monthly base and final rates, compared with the same months of the previous term.
+- **Renew or Repay**: From the last day, a loan can be renewed as a new term in the same book or marked as repaid.
+- **Reminders**: The loan page, dashboard card and daily reminders cover missing rates, interest due within 7 days or overdue, and a loan ending within 30 days. Notifications show no amounts.
+- **Export**: PDF and CSV statements for each term.
+
 ## 2. Transaction Management
 
 Comprehensive tools for recording and managing financial transactions.

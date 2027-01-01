@@ -1,3 +1,5 @@
+import { isLoanBook } from './shareLoan'
+
 function timestamp(value) {
   if (value === undefined || value === null || value === '') return -Infinity
   // Normalize database wall-clock strings for browsers requiring ISO separators.
@@ -13,6 +15,11 @@ export function sortBooksByActivity(books, transactions) {
     if (activity > (latest.get(transaction.book_id) ?? -Infinity)) {
       latest.set(transaction.book_id, activity)
     }
+  }
+
+  // Loans have no transactions; every change is saved on the book itself.
+  for (const book of books) {
+    if (isLoanBook(book)) latest.set(book.id, timestamp(book.updated_at))
   }
 
   return [...books].sort((a, b) => {

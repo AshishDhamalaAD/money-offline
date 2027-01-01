@@ -150,10 +150,10 @@ async function testNotification() {
     <section class="rounded-lg border border-gray-100 bg-white p-6 shadow dark:border-gray-800 dark:bg-gray-900">
       <div class="flex items-start justify-between gap-4">
         <div class="space-y-1">
-          <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Recurring reminders</h2>
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Daily reminders</h2>
           <p class="text-sm text-gray-500 dark:text-gray-400">
-            Get a daily notification when scheduled transactions are waiting to be created. The home-screen badge
-            always shows how many are due.
+            Get a daily notification when scheduled transactions are waiting to be created, or when a share loan needs
+            a new rate, a payment or a renewal. The home-screen badge counts scheduled transactions only.
           </p>
         </div>
 
@@ -161,7 +161,7 @@ async function testNotification() {
           type="button"
           role="switch"
           :aria-checked="remindersOn ? 'true' : 'false'"
-          aria-label="Recurring reminders"
+          aria-label="Daily reminders"
           :disabled="saving"
           :class="[
             remindersOn ? 'bg-indigo-600' : 'bg-gray-200 dark:bg-gray-700',

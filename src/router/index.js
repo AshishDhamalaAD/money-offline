@@ -1,5 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { db } from '@/db/dexie'
+import { isLoanBook } from '@/utils/shareLoan'
 import Dashboard from '@/pages/dashboard/index.vue'
+
+// A share loan has its own page. Old links and shortcuts to its book land there.
+async function openLoanPage(to) {
+    const id = Number(to.params.id ?? to.params.bookId)
+    const book = id ? await db.books.get(id).catch(() => null) : null
+    return isLoanBook(book) ? { name: 'loan-details', params: { id } } : true
+}
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
@@ -14,7 +23,30 @@ const router = createRouter({
             path: '/book/:id',
             name: 'book-details',
             component: () => import('@/pages/book-details/index.vue'),
+            beforeEnter: openLoanPage,
             meta: { tab: true }
+        },
+        // Share loans
+        {
+            path: '/loan/new',
+            name: 'loan-new',
+            component: () => import('@/pages/loan-form/index.vue')
+        },
+        {
+            path: '/loan/:id',
+            name: 'loan-details',
+            component: () => import('@/pages/loan-details/index.vue'),
+            meta: { tab: true }
+        },
+        {
+            path: '/loan/:id/renew',
+            name: 'loan-renew',
+            component: () => import('@/pages/loan-form/index.vue')
+        },
+        {
+            path: '/loan/:id/term/:termId/edit',
+            name: 'loan-edit',
+            component: () => import('@/pages/loan-form/index.vue')
         },
         {
             path: '/book/:bookId/settings',
@@ -142,6 +174,7 @@ const router = createRouter({
             path: '/book/:bookId/charts',
             name: 'book-charts',
             component: () => import('@/pages/book-charts/index.vue'),
+            beforeEnter: openLoanPage,
             meta: { tab: true }
         }
     ]

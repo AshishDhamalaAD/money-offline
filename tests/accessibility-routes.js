@@ -4,6 +4,7 @@ import { createRouter, createMemoryHistory, RouterView } from 'vue-router'
 import applicationRouter from '/src/router/index.js'
 import { db } from '/src/db/dexie.js'
 import { useSettingsStore } from '/src/store/settingsStore.js'
+import { sheetTerm } from './share-loan.js'
 
 function check(value, message) { if (!value) throw new Error(message) }
 async function waitFor(read, message) {
@@ -27,7 +28,19 @@ export async function runAccessibilityRouteTests() {
   const budgetId = await db.budgets.add({ book_id: bookId, category_id: categoryId, amount: 100 })
   const recurringId = await db.recurring_transactions.add({ book_id: bookId, active: 1, type: 'out', amount: 10, description: 'Route schedule', category_ids: [categoryId], products: [], frequency: 'monthly', start_date: '2099-01-01', next_due_date: '2099-01-01' })
   const transactionId = await db.transactions.add({ book_id: bookId, type: 'out', amount: 10, date: stamp, category_ids: [categoryId], products: [], description: 'Route transaction', payment_mode_id: paymentId, attachments: [] })
+  const loanTerms = [
+    sheetTerm(),
+    { ...sheetTerm(), id: 'renewal', kind: 'renewal', start_date: '2027-01-14', end_date: '2028-01-13', payments: {}, rates: { '2083-09': { value: 5, typed: 'base' }, '2083-10': { value: 7.1, typed: 'final' } } },
+  ]
+  const loanId = await db.books.add({ name: 'Loan fixture', type: 'share_loan', loan: { bank: 'Test bank', terms: loanTerms }, created_at: stamp, updated_at: stamp })
   const routes = [
+    ['loan-details', { id: loanId }, 'Loan fixture'],
+    ['loan-details', { id: loanId }, 'Mark as paid'],
+    ['book-details', { id: loanId }, 'Unpaid interest so far'],
+    ['loan-new', {}, 'Agreed extra rate'],
+    ['loan-renew', { id: loanId }, 'Agreed extra rate'],
+    ['loan-edit', { id: loanId, termId: 'sheet' }, 'Interest already paid'],
+    ['dashboard', {}, 'Loan fixture'],
     ['dashboard', {}, 'My Books'],
     ['book-details', { id: bookId }, 'Route fixture'],
     ['book-charts', { bookId }, 'Route fixture'],
@@ -74,6 +87,17 @@ export async function runAccessibilityRouteTests() {
         const quantity = [...host.querySelectorAll('label')].find(label => label.textContent.includes('Qty'))
         check(host.querySelector(`#${quantity.htmlFor}`).value === '1', 'Initial product quantity must be one')
       }
+      if (name === 'loan-details') {
+        await waitFor(() => host.querySelector('[aria-label="Loan terms"]'), 'Loan term tabs are missing')
+        host.querySelector('[aria-label="Loan terms"] button').click()
+        await waitFor(() => host.querySelectorAll('section h3').length === 5, 'Loan quarters did not render')
+        const due = [...host.querySelectorAll('section h3')].map(heading => heading.nextElementSibling.textContent.trim().split(' · ')[0].slice(-8))
+        check(due.join() === 'Jan 2027,Oct 2026,Jul 2026,Apr 2026,Jan 2026', `Unpaid quarters must come first, then the latest paid: ${due.join()}`)
+        ;[...host.querySelectorAll('[aria-label="Loan views"] button')].find(button => button.textContent.trim() === 'Rates').click()
+        await waitFor(() => host.querySelector('canvas'), 'Rate chart did not render')
+        const rates = [...host.querySelectorAll('tbody tr')].map(line => [...line.children].map(cell => cell.textContent.trim()).join(' ').trim())
+        check(rates.length === 13 && rates[0] === 'Poush 2083 5.03% 7.03% -0.06%' && rates[12] === 'Poush 2082 5.74% 7.74%', `Rates must list the latest month first: ${rates[0]} ... ${rates.at(-1)}`)
+      }
       check(!warnings.length, `${name}: ${warnings.join('; ')}`)
       check(!errors.length, `${name}: ${errors.map(error => error.message).join('; ')}`)
       check(!host.querySelector('[role="alert"]'), `${name} rendered a failure on valid fixture data`)
@@ -87,6 +111,6 @@ export async function runAccessibilityRouteTests() {
     app?.unmount(); host?.remove(); pinia?._s.forEach(store => store.$dispose())
     document.documentElement.classList.toggle('dark', originalDark)
     for (const table of ['transactions', 'categories', 'products', 'payment_modes', 'budgets', 'recurring_transactions']) await db[table].where('book_id').equals(bookId).delete()
-    await db.books.delete(bookId); await db.contacts.delete(contactId)
+    await db.books.bulkDelete([bookId, loanId]); await db.contacts.delete(contactId)
   }
 }
