@@ -50,6 +50,10 @@ function ruleTitle(rule) {
   return rule.description || categoryNames(rule) || (rule.type === "in" ? "Recurring income" : "Recurring expense")
 }
 
+function productNames(rule) {
+  return (rule.products || []).map((product) => product.name?.trim()).filter(Boolean).join(", ")
+}
+
 const sortedRules = computed(() =>
   [...recurringStore.rules].sort((a, b) => {
     if (Boolean(a.active) !== Boolean(b.active)) return a.active ? -1 : 1
@@ -104,6 +108,9 @@ async function toggle(rule) {
           >
             <div class="min-w-0">
               <p class="truncate font-medium text-gray-900 dark:text-gray-100"><button type="button" class="rounded-sm text-left" @click.stop="navigateToEdit(rule)">{{ ruleTitle(rule) }}</button></p>
+              <p v-if="productNames(rule)" class="break-words text-sm text-gray-700 dark:text-gray-200">
+                {{ productNames(rule) }}
+              </p>
               <p class="text-xs text-gray-500 dark:text-gray-400">
                 {{ describeRepeat(rule) }} ·
                 <span v-if="rule.active">Next {{ formatDateOnly(rule.next_due_date, { calendar: rule.calendar }) }}</span>
