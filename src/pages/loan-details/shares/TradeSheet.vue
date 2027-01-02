@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, useId, watch } from "vue"
+import { computed, ref, watch } from "vue"
 
 import { loanMoney, profitClass, profitWord, shareCount, signedMoney } from "@/utils/loanFormat"
 import { TRADE_TYPES, cleanSymbol, previewTrade } from "@/utils/shareTrades"
@@ -12,6 +12,7 @@ import BaseError from "@/components/common/BaseError.vue"
 import BaseInput from "@/components/common/BaseInput.vue"
 import BaseSelect from "@/components/common/BaseSelect.vue"
 import DualDateInput from "@/components/common/DualDateInput.vue"
+import SymbolInput from "@/pages/loan-details/shares/SymbolInput.vue"
 
 const props = defineProps({
   bookId: { type: Number, required: true },
@@ -40,7 +41,6 @@ const HINTS = {
 
 const tradeStore = useShareTradeStore()
 const { error, busy, run } = useLoanAction()
-const listId = useId()
 const form = ref({})
 const savedText = ref("")
 const confirming = ref(false)
@@ -68,9 +68,6 @@ const title = computed(() => {
 })
 // A sale always starts from shares you hold, so its company is fixed.
 const fixedSymbol = computed(() => form.value.type === "sell")
-const symbols = computed(() =>
-  [...new Set([...(props.loan.trades || []).map((trade) => trade.symbol).filter(Boolean), ...Object.keys(props.market.prices)])].sort(),
-)
 const preview = computed(() => previewTrade(props.loan, form.value, props.market.prices, props.today))
 const isShort = computed(() => type.value.cash < 0 && Number(form.value.amount) > 0 && preview.value.balance < 0)
 
@@ -102,20 +99,7 @@ async function remove() {
       <p v-if="fixedSymbol" class="text-sm text-gray-700 dark:text-gray-200">
         <strong>{{ form.symbol }}</strong><template v-if="form.date"> - you held {{ shareCount(preview.available) }} on this date</template>
       </p>
-      <template v-else-if="type.symbol">
-        <BaseInput
-          v-model="form.symbol"
-          label="Stock symbol"
-          placeholder="e.g. NABIL"
-          autocapitalize="characters"
-          autocomplete="off"
-          :list="listId"
-          required
-        />
-        <datalist :id="listId">
-          <option v-for="symbol in symbols" :key="symbol" :value="symbol" />
-        </datalist>
-      </template>
+      <SymbolInput v-else-if="type.symbol" v-model="form.symbol" :trades="loan.trades || []" :prices="market.prices" />
 
       <div v-if="type.quantity" class="flex items-end gap-2">
         <div class="min-w-0 flex-1">

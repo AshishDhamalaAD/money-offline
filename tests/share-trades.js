@@ -11,7 +11,7 @@ import { breakEvenPrice, estimateSale, profitTax, sellingCharges } from '/src/ut
 import { addDays } from '/src/utils/shareLoan.js'
 import { todayDateOnly } from '/src/utils/recurrence.js'
 import {
-  buildHoldings, buildResult, finishedProfit, latestPrice, monthlyProfit, previewTrade, replayTrades, validateTrade, validateTrades,
+  buildHoldings, buildResult, finishedProfit, latestPrice, monthlyProfit, previewTrade, replayTrades, suggestSymbols, validateTrade, validateTrades,
 } from '/src/utils/shareTrades.js'
 import { createApp, h, nextTick, ref } from 'vue'
 import DualDateInput from '/src/components/common/DualDateInput.vue'
@@ -135,6 +135,14 @@ function runHoldingTests() {
   check(latestPrice('NABIL', typed, NABIL).price === 500, 'A typed price wins on the same date')
   check(latestPrice('NABIL', typed, { NABIL: { price: 540, date: '2026-12-31' } }).price === 540, 'A newer fetched price wins')
   equal(latestPrice('NONE', typed, NABIL), null, 'Unknown company')
+
+  const listed = ['ADBL', 'NABIL', 'NABILP', 'NBL', 'SNABX', ...Array.from({ length: 300 }, (_, index) => `NX${index}`)]
+  const traded = [trade('1', 'buy', '2026-02-01', 'OLD', 1, 1), trade('2', 'buy', '2026-03-01', 'NBL', 1, 1)]
+  equal(suggestSymbols('', traded, listed).join(), 'NBL,OLD', 'Nothing typed offers your own companies, latest first')
+  equal(suggestSymbols('NAB', traded, listed).join(), 'NABIL,NABILP,SNABX', 'Names starting with the text come first')
+  equal(suggestSymbols('N', traded, listed).length, 6, 'Only a few companies may be offered')
+  equal(suggestSymbols('NABIL', traded, listed).join(), 'NABILP', 'A complete symbol still offers longer ones')
+  equal(suggestSymbols('ADBL', traded, listed).length, 0, 'A complete symbol needs no suggestion')
 
   const loan = loanWith(sheetTrades())
   const sale = previewTrade(loan, { type: 'sell', symbol: 'nabil', quantity: '50', amount: '27000', date: TODAY }, NABIL, TODAY)

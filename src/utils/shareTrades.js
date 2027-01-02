@@ -25,6 +25,18 @@ export function cleanSymbol(value) {
   return String(value || "").trim().toUpperCase()
 }
 
+// A few companies to offer while a symbol is typed: with nothing typed, the ones
+// traded most recently; otherwise names that start with it, then ones that
+// contain it. Nothing is offered once the symbol is complete.
+export function suggestSymbols(typed, trades, listed, limit = 6) {
+  const traded = [...new Set(sortTrades(trades).reverse().map((trade) => trade.symbol).filter(Boolean))]
+  if (!typed) return traded.slice(0, limit)
+  const all = [...new Set([...traded, ...listed])].filter((symbol) => symbol.includes(typed))
+  const starts = all.filter((symbol) => symbol.startsWith(typed))
+  if (starts.length === 1 && starts[0] === typed) return []
+  return [...starts, ...all.filter((symbol) => !symbol.startsWith(typed))].filter((symbol) => symbol !== typed).slice(0, limit)
+}
+
 // Oldest first. On the same day shares arrive before they leave, and entries
 // otherwise keep the order they were recorded in.
 export function sortTrades(trades = []) {
