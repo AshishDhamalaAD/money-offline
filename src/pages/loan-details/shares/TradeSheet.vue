@@ -11,7 +11,7 @@ import BaseConfirm from "@/components/common/BaseConfirm.vue"
 import BaseError from "@/components/common/BaseError.vue"
 import BaseInput from "@/components/common/BaseInput.vue"
 import BaseSelect from "@/components/common/BaseSelect.vue"
-import BsDateInput from "@/components/common/BsDateInput.vue"
+import DualDateInput from "@/components/common/DualDateInput.vue"
 
 const props = defineProps({
   bookId: { type: Number, required: true },
@@ -100,7 +100,7 @@ async function remove() {
       <BaseSelect v-if="choose && !editing" v-model="form.type" label="What happened?" :options="OTHER_TYPES" />
 
       <p v-if="fixedSymbol" class="text-sm text-gray-700 dark:text-gray-200">
-        <strong>{{ form.symbol }}</strong> - you held {{ shareCount(preview.available) }} on this date
+        <strong>{{ form.symbol }}</strong><template v-if="form.date"> - you held {{ shareCount(preview.available) }} on this date</template>
       </p>
       <template v-else-if="type.symbol">
         <BaseInput
@@ -126,7 +126,7 @@ async function remove() {
 
       <BaseInput v-if="type.amount" v-model="form.amount" type="number" step="any" min="0" :label="AMOUNTS[form.type] || 'Amount'" required />
       <p class="text-xs text-gray-500 dark:text-gray-400">{{ HINTS[form.type] }}</p>
-      <BsDateInput v-model="form.date" label="Date (BS)" required />
+      <DualDateInput v-model="form.date" required />
 
       <div v-if="type.amount" class="space-y-1 rounded-sm bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200" aria-live="polite">
         <p v-if="preview.estimate">About {{ loanMoney(preview.estimate.net) }} at the latest price of {{ loanMoney(preview.estimate.price) }}</p>

@@ -13,6 +13,8 @@ import { todayDateOnly } from '/src/utils/recurrence.js'
 import {
   buildHoldings, buildResult, finishedProfit, latestPrice, monthlyProfit, previewTrade, replayTrades, validateTrade, validateTrades,
 } from '/src/utils/shareTrades.js'
+import { createApp, h, nextTick, ref } from 'vue'
+import DualDateInput from '/src/components/common/DualDateInput.vue'
 import { sheetTerm } from './share-loan.js'
 
 function check(value, message) { if (!value) throw new Error(message) }
@@ -250,7 +252,36 @@ async function runStoreTests() {
   }
 }
 
+async function runDateTests() {
+  const date = ref('2027-01-02')
+  const host = document.createElement('div'); document.body.appendChild(host)
+  const app = createApp({ render: () => h(DualDateInput, { modelValue: date.value, 'onUpdate:modelValue': value => { date.value = value } }) })
+  app.mount(host)
+  const english = host.querySelector('input[type="date"]')
+  const nepali = part => host.querySelector(`[aria-label="Nepali ${part}"]`)
+  const shown = () => ['year', 'month', 'day'].map(part => nepali(part).value).join('-')
+  const enter = async (field, value, event) => { field.value = value; field.dispatchEvent(new Event(event, { bubbles: true })); await nextTick() }
+  try {
+    equal(`${english.value} ${shown()}`, '2027-01-02 2083-9-18', 'Both calendars show the starting day')
+    await enter(english, '2026-02-01', 'input')
+    equal(`${date.value} ${shown()}`, '2026-02-01 2082-10-18', 'English date fills in the Nepali one')
+    await enter(nepali('month'), '12', 'change'); await enter(nepali('day'), '30', 'change')
+    equal(`${date.value} ${english.value} ${shown()}`, '2026-04-13 2026-04-13 2082-12-30', 'Nepali date fills in the English one')
+    await enter(english, '0002-04-13', 'input')
+    equal(`${date.value}|${english.value}|${shown()}`, '|0002-04-13|2082-12-30', 'A half-typed year must not be saved or jump the Nepali date')
+    await enter(english, '2026-04-14', 'input')
+    equal(`${date.value} ${shown()}`, '2026-04-14 2083-1-1', 'Finishing the year converts again')
+    await enter(english, '', 'input')
+    equal(date.value, '', 'An empty date must not be saved')
+    await enter(nepali('day'), '2', 'change')
+    equal(`${date.value} ${english.value}`, '2026-04-15 2026-04-15', 'Picking a Nepali day fills an empty English date')
+  } finally {
+    app.unmount(); host.remove()
+  }
+}
+
 export async function runShareTradeTests() {
+  await runDateTests()
   runChargeTests()
   runResultTests()
   runHoldingTests()
@@ -262,6 +293,7 @@ export async function runShareTradeTests() {
     'share average cost, bonus, right shares, selling charges, profit tax and break-even price',
     'share entries reject bad values, overselling and dates before the loan',
     'share prices read both sites, fall back, keep the last prices on failure and stay on the device',
+    'share entry dates convert between the English and Nepali calendars both ways',
     'share entries save, edit, delete, back up and export without lost updates',
   ]
 }

@@ -14,6 +14,8 @@ const props = defineProps({
   modelValue: String,
   label: String,
   required: Boolean,
+  // For forms that already show the English date.
+  hideHint: Boolean,
 })
 
 const emit = defineEmits(["update:modelValue"])
@@ -80,6 +82,6 @@ const adHint = computed(() => (props.modelValue ? formatDate(parseDateOnly(props
         @update:model-value="update('day', $event)"
       />
     </div>
-    <p v-if="adHint" class="ml-1 text-xs text-gray-500 dark:text-gray-400">{{ adHint }}</p>
+    <p v-if="adHint && !hideHint" class="ml-1 text-xs text-gray-500 dark:text-gray-400">{{ adHint }}</p>
   </fieldset>
 </template>
