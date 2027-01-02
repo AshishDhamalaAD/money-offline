@@ -7,7 +7,7 @@ import BaseBottomSheet from "@/components/common/BaseBottomSheet.vue"
 import BaseButton from "@/components/common/BaseButton.vue"
 import BaseError from "@/components/common/BaseError.vue"
 import BaseInput from "@/components/common/BaseInput.vue"
-import BsDateInput from "@/components/common/BsDateInput.vue"
+import DualDateInput from "@/components/common/DualDateInput.vue"
 
 const props = defineProps({
   bookId: { type: Number, required: true },
@@ -56,7 +56,7 @@ async function remove() {
       <BaseError :message="error" action-label="" />
       <BaseInput v-model="form.name" label="Name" placeholder="e.g. Share release fee" required />
       <BaseInput v-model="form.amount" type="number" step="any" min="0" label="Amount" required />
-      <BsDateInput v-model="form.date" label="Date paid (BS)" required />
+      <DualDateInput v-model="form.date" label="Date paid" required />
       <div class="flex gap-3">
         <BaseButton v-if="fee" variant="secondary" block :disabled="busy" @click="remove">Delete fee</BaseButton>
         <BaseButton type="submit" block :loading="busy">Save fee</BaseButton>

@@ -98,6 +98,7 @@ export function useLoanForm(today) {
   watch(
     () => form.value.start_date,
     (start) => {
+      if (!start) return
       if (!touched.value.end) form.value.end_date = defaultEndDate(start)
       if (!touched.value.feeDates) form.value.fees.forEach((fee) => { fee.date = start })
     },
@@ -118,7 +119,13 @@ export function useLoanForm(today) {
   )
 
   // Interest without payments, so default paid amounts cannot depend on themselves.
-  const schedule = computed(() => buildSchedule({ ...form.value, payments: {} }, today.value))
+  // A date is empty while it is being typed. The months of the last complete
+  // dates stay on screen until then, and saving still asks for the date.
+  const startDate = computed((previous) => form.value.start_date || previous || "")
+  const endDate = computed((previous) => form.value.end_date || previous || "")
+  const schedule = computed(() =>
+    buildSchedule({ ...form.value, start_date: startDate.value, end_date: endDate.value, payments: {} }, today.value),
+  )
   const rateMonths = computed(() => schedule.value.months.filter((month, index) => index === 0 || month.status !== "future"))
 
   function paymentFor(quarter) {

@@ -15,6 +15,7 @@ The application is designed around the concept of "Books" (ledgers) to manage fi
 Creating a book offers two types: Regular and Share Loan. A Share Loan book tracks a loan taken against pledged shares and does not count towards Total balance.
 
 - **Loan Form**: Name, bank, first loan or renewal, Nepali start and end dates (one Nepali year by default), amount, fees and the agreed extra rate. The loan management fee defaults to 0.75% for a first loan and 0.15% for a renewal. CICL Charge (222.50) and Pledge Fee (50.00) are filled in and editable.
+- **Loan Dates**: Every date on the loan, payment, fee, repayment and share forms can be entered in English or Nepali, and the other one fills in.
 - **Interest Rate**: Final rate = bank's base rate + agreed extra rate. Type either the base or the final rate for a Nepali month and the other is filled in. The extra rate is fixed for a term.
 - **Past Loans**: With a past start date, the form lists every month so far for its rate and every finished quarter for its payment.
 - **Schedule**: Each Nepali month shows its dates, passed and total days, rate, interest so far, full interest and status. A month without a rate uses the month before it and is marked as estimated.
@@ -23,7 +24,7 @@ Creating a book offers two types: Regular and Share Loan. A Share Loan book trac
 - **Rates**: Chart and table of monthly base and final rates, compared with the same months of the previous term.
 - **Renew or Repay**: From the last day, a loan can be renewed as a new term in the same book or marked as repaid.
 - **Reminders**: The loan page, dashboard card and daily reminders cover missing rates, interest due within 7 days or overdue, and a loan ending within 30 days. Notifications show no amounts.
-- **Shares**: The Shares tab tracks what the loan money buys. Record buys, sells, right shares, bonus shares, cash dividends and money put in or taken out. Buys and sells use the final total from the broker bill, and "Save and add another" speeds up entering old trades. The date can be entered in English or Nepali, and the other one fills in.
+- **Shares**: The Shares tab tracks what the loan money buys. Record buys, sells, right shares, bonus shares, cash dividends and money put in or taken out. Buys and sells use the final total from the broker bill, and "Save and add another" speeds up entering old trades.
 - **Cash Left**: Loan amount minus fees, interest paid and buys, plus sells and dividends. Spending more than is left is allowed with a warning and counts as paid from your own pocket. Shares and cash carry on after a renewal.
 - **Profit or Loss**: Shows the result if everything were closed today, how it is worked out, and how much more the shares must earn to cover interest and fees. The dashboard card shows the same result.
 - **Holdings**: One average cost per company, with latest price, value after estimated selling charges and tax, profit or loss and break-even price. Shares can't be sold before they were bought, also after editing old entries.

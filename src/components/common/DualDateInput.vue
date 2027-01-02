@@ -11,6 +11,8 @@ import { parseDateOnly } from "@/utils/recurrence"
 
 const props = defineProps({
   modelValue: { type: String, default: "" },
+  // Names the date on forms that have more than one.
+  label: { type: String, default: "" },
   required: Boolean,
 })
 const emit = defineEmits(["update:modelValue"])
@@ -42,8 +44,9 @@ function setNepali(value) {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <fieldset class="min-w-0 space-y-3">
+    <legend v-if="label" class="mb-2 ml-1 text-sm font-semibold text-gray-800 dark:text-gray-100">{{ label }}</legend>
     <BaseInput :model-value="english" type="date" label="English date (AD)" :required="required" @update:model-value="setEnglish" />
     <BsDateInput :model-value="lastDay" label="Nepali date (BS)" :required="required" hide-hint @update:model-value="setNepali" />
-  </div>
+  </fieldset>
 </template>

@@ -9,7 +9,7 @@ import BaseBottomSheet from "@/components/common/BaseBottomSheet.vue"
 import BaseButton from "@/components/common/BaseButton.vue"
 import BaseError from "@/components/common/BaseError.vue"
 import BaseInput from "@/components/common/BaseInput.vue"
-import BsDateInput from "@/components/common/BsDateInput.vue"
+import DualDateInput from "@/components/common/DualDateInput.vue"
 
 const props = defineProps({
   bookId: { type: Number, required: true },
@@ -63,7 +63,7 @@ async function undo() {
         This amount uses an estimated rate. Check it against the bank before saving.
       </p>
       <BaseInput v-model="form.amount" type="number" step="any" min="0" label="Amount paid" required />
-      <BsDateInput v-model="form.date" label="Date paid (BS)" required />
+      <DualDateInput v-model="form.date" label="Date paid" required />
       <div class="flex gap-3">
         <BaseButton v-if="quarter.payment" variant="secondary" block :disabled="busy" @click="undo">Undo payment</BaseButton>
         <BaseButton type="submit" block :loading="busy">Save payment</BaseButton>

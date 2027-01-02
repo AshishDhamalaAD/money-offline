@@ -1,6 +1,6 @@
 <script setup>
 import BaseInput from "@/components/common/BaseInput.vue"
-import BsDateInput from "@/components/common/BsDateInput.vue"
+import DualDateInput from "@/components/common/DualDateInput.vue"
 
 defineProps({
   form: { type: Object, required: true },
@@ -40,11 +40,11 @@ const kinds = [
 
     <BaseInput v-model="form.amount" type="number" step="any" min="0" label="Loan amount" placeholder="e.g. 500000" required />
 
-    <BsDateInput v-model="form.start_date" label="Loan start date (BS)" required />
+    <DualDateInput v-model="form.start_date" label="Loan start date" required />
     <div class="space-y-1.5">
-      <BsDateInput
+      <DualDateInput
         :model-value="form.end_date"
-        label="Loan end date (BS)"
+        label="Loan end date"
         required
         @update:model-value="((touched.end = true), (form.end_date = $event))"
       />

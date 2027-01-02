@@ -1,7 +1,7 @@
 <script setup>
 import { bsDate, loanMoney } from "@/utils/loanFormat"
 import BaseInput from "@/components/common/BaseInput.vue"
-import BsDateInput from "@/components/common/BsDateInput.vue"
+import DualDateInput from "@/components/common/DualDateInput.vue"
 
 defineProps({ quarters: { type: Array, required: true } })
 defineEmits(["change", "mark-all"])
@@ -53,9 +53,9 @@ defineEmits(["change", "mark-all"])
           label="Amount paid"
           @update:model-value="$emit('change', quarter.key, { amount: $event })"
         />
-        <BsDateInput
+        <DualDateInput
           :model-value="quarter.entry.date"
-          label="Date paid (BS)"
+          label="Date paid"
           @update:model-value="$emit('change', quarter.key, { date: $event })"
         />
       </div>

@@ -7,7 +7,7 @@ import { useLoanAction } from "@/composables/useLoanAction"
 import BaseBottomSheet from "@/components/common/BaseBottomSheet.vue"
 import BaseButton from "@/components/common/BaseButton.vue"
 import BaseError from "@/components/common/BaseError.vue"
-import BsDateInput from "@/components/common/BsDateInput.vue"
+import DualDateInput from "@/components/common/DualDateInput.vue"
 
 const props = defineProps({
   bookId: { type: Number, required: true },
@@ -32,6 +32,11 @@ watch(
 )
 
 async function save() {
+  // Saving no date would mean "not repaid".
+  if (!date.value) {
+    error.value = "Choose the date you repaid the loan."
+    return
+  }
   if (await run(() => loanStore.setRepaid(props.bookId, props.term.id, date.value))) emit("close")
 }
 </script>
@@ -46,7 +51,7 @@ async function save() {
       <p v-if="unpaid > 0" class="text-sm text-amber-700 dark:text-amber-300">
         {{ loanMoney(unpaid) }} of interest is not marked as paid yet. You can still do that afterwards.
       </p>
-      <BsDateInput v-model="date" label="Date repaid (BS)" required />
+      <DualDateInput v-model="date" label="Date repaid" required />
       <BaseButton type="submit" block :loading="busy">Mark as repaid</BaseButton>
     </form>
   </BaseBottomSheet>

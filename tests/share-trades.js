@@ -15,6 +15,7 @@ import {
 } from '/src/utils/shareTrades.js'
 import { createApp, h, nextTick, ref } from 'vue'
 import DualDateInput from '/src/components/common/DualDateInput.vue'
+import { useLoanForm } from '/src/composables/useLoanForm.js'
 import { sheetTerm } from './share-loan.js'
 
 function check(value, message) { if (!value) throw new Error(message) }
@@ -280,7 +281,24 @@ async function runDateTests() {
   }
 }
 
+async function runLoanFormDateTests() {
+  const { form, schedule, rateMonths, problem } = useLoanForm(ref(TODAY))
+  Object.assign(form.value, { name: 'Loan', amount: 500000, extra_rate: 2, start_date: '2026-01-14' })
+  await nextTick()
+  equal(`${form.value.end_date} ${form.value.fees[0].date} ${schedule.value.months.length}`, '2027-01-13 2026-01-14 13', 'Start date fills in the end and fee dates')
+  form.value.rates['2082-09'] = { value: 7, typed: 'final' }
+  const months = rateMonths.value.length
+  form.value.start_date = ''; await nextTick()
+  equal(`${form.value.end_date} ${form.value.fees[0].date} ${schedule.value.months.length} ${rateMonths.value.length}`, `2027-01-13 2026-01-14 13 ${months}`, 'A half-typed start date must not clear the form')
+  check(problem.value.includes('start and end dates'), `Saving must ask for the date: ${problem.value}`)
+  form.value.start_date = '2026-02-13'; await nextTick()
+  equal(form.value.end_date, '2027-02-12', 'Finishing the start date moves the end date again')
+  form.value.end_date = ''; await nextTick()
+  check(schedule.value.months.length > 0 && problem.value.includes('start and end dates'), 'A half-typed end date must not clear the form or be saved')
+}
+
 export async function runShareTradeTests() {
+  await runLoanFormDateTests()
   await runDateTests()
   runChargeTests()
   runResultTests()
@@ -293,7 +311,7 @@ export async function runShareTradeTests() {
     'share average cost, bonus, right shares, selling charges, profit tax and break-even price',
     'share entries reject bad values, overselling and dates before the loan',
     'share prices read both sites, fall back, keep the last prices on failure and stay on the device',
-    'share entry dates convert between the English and Nepali calendars both ways',
+    'loan and share dates convert between the English and Nepali calendars both ways without clearing the form',
     'share entries save, edit, delete, back up and export without lost updates',
   ]
 }

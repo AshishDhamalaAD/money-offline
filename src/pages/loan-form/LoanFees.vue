@@ -4,7 +4,7 @@ import { computed, ref } from "vue"
 import { loanMoney } from "@/utils/loanFormat"
 import { toNumber } from "@/utils/shareLoan"
 import BaseInput from "@/components/common/BaseInput.vue"
-import BsDateInput from "@/components/common/BsDateInput.vue"
+import DualDateInput from "@/components/common/DualDateInput.vue"
 
 const props = defineProps({
   form: { type: Object, required: true },
@@ -52,10 +52,10 @@ function updateDate(fee, value) {
         required
         @update:model-value="updateAmount(fee, $event)"
       />
-      <BsDateInput
+      <DualDateInput
         v-if="showDates"
         :model-value="fee.date"
-        :label="`${fee.name} date (BS)`"
+        :label="`${fee.name} date`"
         @update:model-value="updateDate(fee, $event)"
       />
     </div>
