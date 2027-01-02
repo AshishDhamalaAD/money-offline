@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import pricesHandler from './api/prices.js'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -15,6 +16,13 @@ export default defineConfig({
         }
     },
     plugins: [
+        // Vercel serves api/ in production. This does the same for `npm run dev`.
+        {
+            name: 'local-share-prices',
+            configureServer(server) {
+                server.middlewares.use('/api/prices', pricesHandler)
+            }
+        },
         vue(),
         tailwindcss(),
         VitePWA({

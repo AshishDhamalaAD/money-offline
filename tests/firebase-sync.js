@@ -14,6 +14,7 @@ import { SYNC_TABLES } from '@/db/sync/protocol'
 import { restoreTrashedTransactions, trashTransactions } from '@/services/trash'
 import { useBookStore } from '@/store/bookStore'
 import { useLoanStore } from '/src/store/loanStore.js'
+import { useShareTradeStore } from '/src/store/shareTradeStore.js'
 import { sheetTerm } from './share-loan.js'
 import { useBudgetStore } from '@/store/budgetStore'
 import { useFirebaseStore } from '@/store/firebaseStore'
@@ -324,12 +325,17 @@ export async function runFirebaseTests(fixture) {
     await waitFor(async () => (await peer.request('get', 'books', loanBook))?.loan?.terms.length === 1)
     const loanTermId = (await db.books.get(loanBook)).loan.terms[0].id
     await loans.setRate(loanBook, loanTermId, '2083-09', { value: 5, typed: 'base' })
+    const shares = useShareTradeStore(pinia)
+    await shares.saveTrade(loanBook, { type: 'buy', symbol: 'NABIL', quantity: 200, amount: 100000, date: '2026-02-01' })
+    await shares.saveTrade(loanBook, { type: 'sell', symbol: 'NABIL', quantity: 100, amount: 54000, date: '2026-06-01' })
+    await shares.setPrice(loanBook, 'NABIL', 530)
     await loans.savePayment(loanBook, loanTermId, '2083-09', { date: '2027-01-13', amount: 8550 })
     await primary.drain()
     await waitFor(async () => (await peer.request('get', 'books', loanBook))?.loan.terms[0].payments['2083-09']?.amount === 8550)
     const received = (await peer.request('get', 'books', loanBook)).loan
     const sorted = value => JSON.stringify(value, (key, item) => item && typeof item === 'object' && !Array.isArray(item)
       ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a < b ? -1 : 1)) : item)
+    check(received.trades.length === 2 && received.prices.NABIL.price === 530, 'Share entries did not reach the other device.')
     check(sorted(received) === sorted((await db.books.get(loanBook)).loan), 'The share loan changed while syncing.')
     passed.push('share loans sync to another device under the existing Firestore rules')
 

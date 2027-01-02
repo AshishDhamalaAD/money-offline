@@ -2,7 +2,9 @@ import { toCsv } from "@/utils/csvExport"
 import { adDate, bsDate, dayCount, loanMoney, ratePercent } from "@/utils/loanFormat"
 import { buildLoanPdf } from "@/utils/loanPdf"
 import { buildSchedule, monthLabel, sortTerms } from "@/utils/shareLoan"
+import { shareCsvTables, sharePdfSections } from "@/utils/shareReport"
 import { fileName, useDataExport } from "@/composables/useDataExport"
+import { useSharePrices } from "@/composables/useSharePrices"
 
 const STATUS = { paid: "Paid", overdue: "Overdue", due: "Due soon", upcoming: "Not due yet", past: "Past", current: "Current", future: "Future" }
 const KIND = { new: "First loan", renewal: "Renewal" }
@@ -20,9 +22,11 @@ function exportName(book, term, extension) {
 
 export function useLoanExport() {
   const { shareOrDownload } = useDataExport()
+  const { market, load } = useSharePrices()
 
   // Plain numbers and ISO dates, so a spreadsheet can calculate with them.
   async function buildCsvFile(book, term, today) {
+    await load()
     const { months, quarters, totals } = buildSchedule(term, today)
     const money = (value) => value.toFixed(2)
     const paidQuarters = new Set(quarters.filter((quarter) => quarter.payment).map((quarter) => quarter.key))
@@ -58,6 +62,7 @@ export function useLoanExport() {
         ["Fees", money(totals.feesPaid), money(totals.feesTotal)],
         ["Interest and all fees", money(totals.costPaid), money(totals.costTotal)],
       ]),
+      ...shareCsvTables(book.loan, market.value.prices, today),
     ]
 
     // The BOM makes Excel read the file as UTF-8.
@@ -66,6 +71,7 @@ export function useLoanExport() {
   }
 
   async function buildPdfFile(book, term, today) {
+    await load()
     const { months, quarters, totals } = buildSchedule(term, today)
 
     const blob = await buildLoanPdf({
@@ -121,6 +127,7 @@ export function useLoanExport() {
             { bold: true, cells: ["Total", "", loanMoney(totals.feesTotal)] },
           ],
         },
+        ...sharePdfSections(book.loan, market.value.prices, today),
       ],
     })
 

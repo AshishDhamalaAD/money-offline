@@ -5,6 +5,8 @@ import applicationRouter from '/src/router/index.js'
 import { db } from '/src/db/dexie.js'
 import { useSettingsStore } from '/src/store/settingsStore.js'
 import { sheetTerm } from './share-loan.js'
+import { sheetTrades } from './share-trades.js'
+import { useSharePrices } from '/src/composables/useSharePrices.js'
 
 function check(value, message) { if (!value) throw new Error(message) }
 async function waitFor(read, message) {
@@ -32,10 +34,11 @@ export async function runAccessibilityRouteTests() {
     sheetTerm(),
     { ...sheetTerm(), id: 'renewal', kind: 'renewal', start_date: '2027-01-14', end_date: '2028-01-13', payments: {}, rates: { '2083-09': { value: 5, typed: 'base' }, '2083-10': { value: 7.1, typed: 'final' } } },
   ]
-  const loanId = await db.books.add({ name: 'Loan fixture', type: 'share_loan', loan: { bank: 'Test bank', terms: loanTerms }, created_at: stamp, updated_at: stamp })
+  const loanId = await db.books.add({ name: 'Loan fixture', type: 'share_loan', loan: { bank: 'Test bank', terms: loanTerms, trades: sheetTrades() }, created_at: stamp, updated_at: stamp })
   const routes = [
     ['loan-details', { id: loanId }, 'Loan fixture'],
     ['loan-details', { id: loanId }, 'Mark as paid'],
+    ['dashboard', {}, 'if closed today'],
     ['book-details', { id: loanId }, 'Unpaid interest so far'],
     ['loan-new', {}, 'Agreed extra rate'],
     ['loan-renew', { id: loanId }, 'Agreed extra rate'],
@@ -62,6 +65,10 @@ export async function runAccessibilityRouteTests() {
     ['create-transaction', { bookId }, 'New Transaction'],
     ['settings', {}, 'Settings'],
   ]
+  // Fresh prices, so opening the loan does not ask a real website for them.
+  const { market } = useSharePrices()
+  const originalMarket = market.value
+  market.value = { prices: { NABIL: { price: 530, date: '2026-12-30' } }, date: '2026-12-30', source: 'Test prices', fetchedAt: Date.now() }
   let app, host, pinia
   const originalDark = document.documentElement.classList.contains('dark')
   try {
@@ -99,6 +106,19 @@ export async function runAccessibilityRouteTests() {
         await waitFor(() => host.querySelector('canvas'), 'Rate chart did not render')
         const rates = [...host.querySelectorAll('tbody tr')].map(line => [...line.children].map(cell => cell.textContent.trim()).join(' ').trim())
         check(rates.length === 13 && rates[0] === 'Poush 2083 5.03% 7.03% -0.06%' && rates[12] === 'Poush 2082 5.74% 7.74%', `Rates must list the latest month first: ${rates[0]} ... ${rates.at(-1)}`)
+        ;[...host.querySelectorAll('[aria-label="Loan views"] button')].find(button => button.textContent.trim() === 'Shares').click()
+        await waitFor(() => host.textContent.includes('If you closed everything today') && host.querySelector('canvas'), 'Shares tab did not render')
+        check(host.textContent.includes('100 shares') && host.textContent.includes('52,652.54') && host.textContent.includes('+4,000.00'), 'Holding, its value or the sale profit is missing')
+        const press = async (label, expected) => {
+          host.querySelector(`[aria-label="${label}"]`).click()
+          await waitFor(() => document.querySelector('[role="dialog"]')?.textContent.includes(expected), `${label} did not open`)
+          const inputs = [...document.querySelectorAll('[role="dialog"] input')]
+          check(inputs.length && inputs.every(input => document.querySelector(`label[for="${input.id}"]`)), `${label} has a field without a label`)
+          document.querySelector('[role="dialog"] [aria-label="Close dialog"]').click()
+          await waitFor(() => !document.querySelector('[role="dialog"]'), `${label} did not close`)
+        }
+        await press('NABIL details', 'Break-even price')
+        await press('Sell NABIL', 'you held 100 shares')
       }
       check(!warnings.length, `${name}: ${warnings.join('; ')}`)
       check(!errors.length, `${name}: ${errors.map(error => error.message).join('; ')}`)
@@ -110,6 +130,7 @@ export async function runAccessibilityRouteTests() {
     }
     return ['affected routes render real data without missing bindings, runtime errors, false empty states or unnamed buttons in light/dark themes']
   } finally {
+    market.value = originalMarket
     app?.unmount(); host?.remove(); pinia?._s.forEach(store => store.$dispose())
     document.documentElement.classList.toggle('dark', originalDark)
     for (const table of ['transactions', 'categories', 'products', 'payment_modes', 'budgets', 'recurring_transactions']) await db[table].where('book_id').equals(bookId).delete()

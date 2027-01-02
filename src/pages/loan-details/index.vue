@@ -1,10 +1,11 @@
 <script setup>
-import { computed, onMounted, ref } from "vue"
+import { computed, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 
 import { adDate } from "@/utils/loanFormat"
 import { buildSchedule, currentTerm, isLoanBook, loanAlerts, sortTerms, termState } from "@/utils/shareLoan"
 import { useBookStore } from "@/store/bookStore"
+import { useSharePrices } from "@/composables/useSharePrices"
 import { useToday } from "@/composables/useToday"
 import IconEllipsisVertical from "@/assets/icons/IconEllipsisVertical.vue"
 import BaseToast from "@/components/common/BaseToast.vue"
@@ -24,6 +25,7 @@ import RateSheet from "@/pages/loan-details/RateSheet.vue"
 import RatesTab from "@/pages/loan-details/RatesTab.vue"
 import RepaidSheet from "@/pages/loan-details/RepaidSheet.vue"
 import ScheduleTable from "@/pages/loan-details/ScheduleTable.vue"
+import SharesTab from "@/pages/loan-details/shares/SharesTab.vue"
 
 const route = useRoute()
 const router = useRouter()
@@ -54,6 +56,7 @@ const tabs = [
   { id: "schedule", label: "Schedule" },
   { id: "cost", label: "Cost" },
   { id: "rates", label: "Rates" },
+  { id: "shares", label: "Shares" },
 ]
 const activeTab = ref("schedule")
 
@@ -81,6 +84,16 @@ const quarterGroups = computed(() => {
 
 // The long loan form leaves the window scrolled down.
 onMounted(() => window.scrollTo(0, 0))
+
+// Opening a loan that owns shares refreshes old prices, for its dashboard card too.
+const { updateIfOld } = useSharePrices()
+watch(
+  () => !!loan.value?.trades?.length,
+  (hasTrades) => {
+    if (hasTrades) updateIfOld()
+  },
+  { immediate: true },
+)
 
 function openFromAlert(alert, target) {
   selectedTermId.value = alert.termId
@@ -168,7 +181,8 @@ function notify(message, type = "error") {
             :today="today"
             @fee="openFee"
           />
-          <RatesTab v-else :loan="loan" :term="term" :schedule="schedule" @rate="rateKey = $event.key" />
+          <RatesTab v-else-if="activeTab === 'rates'" :loan="loan" :term="term" :schedule="schedule" @rate="rateKey = $event.key" />
+          <SharesTab v-else :book-id="bookId" :loan="loan" :term="term" :today="today" @notify="notify" />
         </div>
       </ResourceState>
     </main>

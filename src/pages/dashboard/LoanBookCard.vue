@@ -1,9 +1,11 @@
 <script setup>
-import { computed } from "vue"
+import { computed, onMounted } from "vue"
 import { useRouter } from "vue-router"
 
-import { bsDate, loanMoney, ratePercent } from "@/utils/loanFormat"
+import { bsDate, loanMoney, profitClass, profitWord, ratePercent, signedMoney } from "@/utils/loanFormat"
 import { buildSchedule, currentTerm, loanAlerts, termState } from "@/utils/shareLoan"
+import { buildResult } from "@/utils/shareTrades"
+import { useSharePrices } from "@/composables/useSharePrices"
 import IconBook from "@/assets/icons/IconBook.vue"
 
 const props = defineProps({
@@ -19,6 +21,13 @@ const repaid = computed(() => termState(props.book.loan, term.value, props.today
 const nextQuarter = computed(() => schedule.value.quarters.find((quarter) => !quarter.payment))
 const month = computed(() => schedule.value.months.find((item) => item.status === "current"))
 const alert = computed(() => loanAlerts(props.book.loan, props.today)[0])
+
+// Only the prices saved on this device. Opening the loan fetches newer ones.
+const { market, load } = useSharePrices()
+onMounted(load)
+const result = computed(() =>
+  props.book.loan.trades?.length ? buildResult(props.book.loan, market.value.prices, props.today).result : null,
+)
 
 const tones = {
   danger: "bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200",
@@ -52,6 +61,11 @@ function openLoan() {
       <p class="mt-1 truncate text-2xl font-bold text-gray-900 dark:text-gray-50">{{ loanMoney(repaid ? 0 : term.amount) }}</p>
       <p class="text-xs text-gray-500 dark:text-gray-400">
         {{ repaid ? `Loan of ${loanMoney(term.amount)} repaid` : "Outstanding share loan" }}
+      </p>
+
+      <p v-if="result !== null" class="mt-3 text-sm text-gray-500 dark:text-gray-400">
+        {{ profitWord(result) }} if closed today
+        <span :class="['font-semibold', profitClass(result)]">{{ signedMoney(result) }}</span>
       </p>
 
       <div class="mt-3 flex items-end justify-between gap-3">

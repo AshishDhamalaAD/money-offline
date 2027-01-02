@@ -4,6 +4,7 @@ import { db } from '@/db/dexie'
 import { addRow, ledgerWrite, updateRow } from '@/db/firebase/local'
 import { formatDateTimeForDB, roundAmount } from '@/utils/dateUtils'
 import { SHARE_LOAN, isLoanBook, sortTerms, toNumber, validateTerm } from '@/utils/shareLoan'
+import { validateTrades } from '@/utils/shareTrades'
 
 // IndexedDB cannot clone Vue proxies, including nested rates and payments.
 function toPlain(value) {
@@ -35,8 +36,14 @@ function assertValid(term, loan) {
     if (problem) throw loanError(problem)
 }
 
+// Moving or removing a term must not leave share entries before the loan.
+function assertTradesFit(loan) {
+    const problem = loan.trades?.length ? validateTrades(loan) : ''
+    if (problem) throw loanError(problem)
+}
+
 // Messages written for the user. Screens show these as they are.
-function loanError(message) {
+export function loanError(message) {
     return Object.assign(new Error(message), { name: 'LoanError' })
 }
 
@@ -80,7 +87,9 @@ export const useLoanStore = defineStore('loan', () => {
             if (index < 0) throw loanError('This loan term is no longer available')
             const next = cleanTerm(change(loan.terms[index], loan))
             assertValid(next, loan)
+            const moved = next.start_date !== loan.terms[index].start_date
             loan.terms[index] = next
+            if (moved) assertTradesFit(loan)
         }, updates)
     }
 
@@ -105,6 +114,7 @@ export const useLoanStore = defineStore('loan', () => {
         return changeLoan(bookId, loan => {
             if (loan.terms.length < 2) throw loanError('A loan needs at least one term')
             loan.terms = loan.terms.filter(term => term.id !== termId)
+            assertTradesFit(loan)
         })
     }
 
@@ -140,6 +150,7 @@ export const useLoanStore = defineStore('loan', () => {
     }
 
     return {
+        changeLoan,
         createLoan,
         addTerm,
         updateTerm,
